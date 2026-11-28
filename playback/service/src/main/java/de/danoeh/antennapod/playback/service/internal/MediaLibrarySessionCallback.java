@@ -113,18 +113,24 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
     }
 
     private final Context context;
-    private final List<String> latestWords;
-    private final List<String> oldestWords;
-    private final List<String> nextWords;
-    private final List<String> numberWords;
+    private List<String> latestWords;
+    private List<String> oldestWords;
+    private List<String> nextWords;
+    private List<String> numberWords;
     private volatile long lastVoiceSearchMiss = 0;
 
     public MediaLibrarySessionCallback(Context context) {
         this.context = context;
-        latestWords = wordList(R.string.voice_search_latest_words);
+    }
+
+    private synchronized void loadVoiceSearchWords() {
+        if (latestWords != null) {
+            return;
+        }
         oldestWords = wordList(R.string.voice_search_oldest_words);
         nextWords = wordList(R.string.voice_search_next_words);
         numberWords = wordList(R.string.voice_search_number_words);
+        latestWords = wordList(R.string.voice_search_latest_words);
     }
 
     @Override
@@ -576,6 +582,7 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
     @WorkerThread
     @Nullable
     private FeedMedia findVoiceSearchMedia(String query, @Nullable Bundle extras) {
+        loadVoiceSearchWords();
         String album = extras != null ? extras.getString(MediaStore.EXTRA_MEDIA_ALBUM) : null;
         String artist = extras != null ? extras.getString(MediaStore.EXTRA_MEDIA_ARTIST) : null;
         String title = extras != null ? extras.getString(MediaStore.EXTRA_MEDIA_TITLE) : null;

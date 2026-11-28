@@ -33,6 +33,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @RunWith(RobolectricTestRunner.class)
@@ -260,6 +261,13 @@ public class MediaLibrarySessionCallbackTest {
             feed.getItems().add(item);
         }
         return FeedDatabaseWriter.updateFeed(context, feed, false);
+    }
+
+    @Test
+    public void constructorDoesNotUseContext() {
+        Context unattached = mock(Context.class);
+        new MediaLibrarySessionCallback(unattached);
+        verifyNoInteractions(unattached);
     }
 
     private FeedMedia seedEpisode() {
