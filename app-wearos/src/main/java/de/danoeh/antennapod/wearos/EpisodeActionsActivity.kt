@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.ViewModelProvider
@@ -68,7 +69,7 @@ fun EpisodeActionsScreen(uiState: EpisodeActionsUiState, onOpenOnPhone: () -> Un
         ScalingLazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = scrollState,
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 24.dp),
+            contentPadding = PaddingValues(start = 8.dp, top = 40.dp, end = 8.dp, bottom = 64.dp),
             autoCentering = null
         ) {
             item {
@@ -78,7 +79,7 @@ fun EpisodeActionsScreen(uiState: EpisodeActionsUiState, onOpenOnPhone: () -> Un
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
             }
@@ -89,7 +90,7 @@ fun EpisodeActionsScreen(uiState: EpisodeActionsUiState, onOpenOnPhone: () -> Un
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
             }
@@ -99,8 +100,10 @@ fun EpisodeActionsScreen(uiState: EpisodeActionsUiState, onOpenOnPhone: () -> Un
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 8.dp, end = 8.dp, bottom = 4.dp),
-                    style = MaterialTheme.typography.titleSmall,
-                    textAlign = TextAlign.Center
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                    maxLines = 5,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             item {
