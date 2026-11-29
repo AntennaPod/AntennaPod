@@ -44,6 +44,10 @@ public abstract class M4AReader {
         return 0;
     }
 
+    protected boolean isRepeatable(String path) {
+        return false;
+    }
+
     protected void readAtoms() throws IOException {
         assertM4A();
         try {
@@ -74,14 +78,19 @@ public abstract class M4AReader {
             String path = parentPath.isEmpty() ? type : parentPath + "." + type;
             long payloadLength = size - headerLength;
             long bytesReadBefore = inputStream.getByteCount();
-            if (pendingPaths.remove(path)) {
+            if (pendingPaths.contains(path)) {
+                if (!isInsideRepeatable(path)) {
+                    pendingPaths.remove(path);
+                }
                 onAtom(path, payloadLength);
             } else if (hasPendingChildren(path)) {
                 int offset = childAtomsOffset(path);
                 skipBytes(offset);
                 readAtoms(path, payloadLength - offset);
-                // Whatever is not inside this atom cannot be anywhere else in the file
-                removePendingChildren(path);
+                if (!isInsideRepeatable(path)) {
+                    // Whatever is not inside this atom cannot be anywhere else in the file
+                    removePendingChildren(path);
+                }
             }
             if (pendingPaths.isEmpty()) {
                 return;
@@ -89,6 +98,20 @@ public abstract class M4AReader {
             // Skip what the handler did not read, so the next atom starts at the right position
             skipBytes(payloadLength - (inputStream.getByteCount() - bytesReadBefore));
             available -= size;
+        }
+    }
+
+    private boolean isInsideRepeatable(String path) {
+        String current = path;
+        while (true) {
+            if (isRepeatable(current)) {
+                return true;
+            }
+            int lastDot = current.lastIndexOf('.');
+            if (lastDot == -1) {
+                return false;
+            }
+            current = current.substring(0, lastDot);
         }
     }
 
@@ -116,6 +139,10 @@ public abstract class M4AReader {
 
     protected final void skipBytes(long number) throws IOException {
         IOUtils.skipFully(inputStream, number);
+    }
+
+    protected final long getPosition() {
+        return inputStream.getByteCount();
     }
 
     private long readLargeSize() throws IOException {
