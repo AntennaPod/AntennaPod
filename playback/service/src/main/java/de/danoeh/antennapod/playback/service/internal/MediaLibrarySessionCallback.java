@@ -64,7 +64,7 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
             = new SessionCommand("rewind", Bundle.EMPTY);
     protected static final SessionCommand SESSION_COMMAND_FAST_FORWARD
             = new SessionCommand("fast_forward", Bundle.EMPTY);
-    protected static final SessionCommand SESSION_COMMAND_PLAYBACK_SPEED
+    public static final SessionCommand SESSION_COMMAND_PLAYBACK_SPEED
             = new SessionCommand("playback_speed", Bundle.EMPTY);
     protected static final SessionCommand SESSION_COMMAND_NEXT_CHAPTER
             = new SessionCommand("next_chapter", Bundle.EMPTY);

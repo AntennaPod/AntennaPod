@@ -11,6 +11,8 @@ public final class WearDataPaths {
     public static final String PAUSE = "/pause";
     public static final String SKIP_FORWARD = "/skip_forward";
     public static final String SKIP_BACKWARD = "/skip_backward";
+    public static final String SKIP_EPISODE = "/skip_episode";
+    public static final String NEXT_PLAYBACK_SPEED = "/next_playback_speed";
     public static final String OPEN_ON_PHONE_PREFIX = "/open_on_phone/";
 
     public static String playPath(long itemId) {

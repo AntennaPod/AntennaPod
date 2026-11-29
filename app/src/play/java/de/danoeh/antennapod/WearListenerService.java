@@ -1,11 +1,14 @@
 package de.danoeh.antennapod;
 
+import android.os.Bundle;
 import android.util.Log;
+import androidx.media3.session.MediaController;
 import com.google.android.gms.wearable.MessageEvent;
 import com.google.android.gms.wearable.Node;
 import com.google.android.gms.wearable.Wearable;
 import de.danoeh.antennapod.event.PlayerStatusEvent;
 import de.danoeh.antennapod.playback.service.PlaybackServiceInterface;
+import de.danoeh.antennapod.playback.service.internal.MediaLibrarySessionCallback;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
@@ -100,6 +103,13 @@ public class WearListenerService extends WearableListenerService {
                 break;
             case WearDataPaths.SKIP_BACKWARD:
                 PlaybackController.bindToMedia3Service(this, controller -> controller.seekBack());
+                break;
+            case WearDataPaths.SKIP_EPISODE:
+                PlaybackController.bindToMedia3Service(this, MediaController::seekToNextMediaItem);
+                break;
+            case WearDataPaths.NEXT_PLAYBACK_SPEED:
+                PlaybackController.bindToMedia3Service(this, controller -> controller.sendCustomCommand(
+                        MediaLibrarySessionCallback.SESSION_COMMAND_PLAYBACK_SPEED, Bundle.EMPTY));
                 break;
             case WearDataPaths.QUEUE:
                 reply(sourceNodeId, path, WearSerializer.episodesToBytes(DBReader.getQueue()));
