@@ -1,0 +1,116 @@
+package de.danoeh.antennapod.wearos
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.content.IntentCompat
+import androidx.lifecycle.ViewModelProvider
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScrollIndicator
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.dynamicColorScheme
+import de.danoeh.antennapod.model.feed.Feed
+import de.danoeh.antennapod.model.feed.FeedItem
+import de.danoeh.antennapod.ui.common.DateFormatter
+import de.danoeh.antennapod.ui.common.R as CommonR
+import de.danoeh.antennapod.wearos.composable.ListItem
+
+class EpisodeActionsActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val episode = IntentCompat.getSerializableExtra(intent, EXTRA_EPISODE, FeedItem::class.java) ?: run {
+            finish()
+            return
+        }
+        episode.feed = IntentCompat.getSerializableExtra(intent, EXTRA_FEED, Feed::class.java)
+        val viewModel = ViewModelProvider(this, EpisodeActionsViewModel.factory(episode))
+            .get(EpisodeActionsViewModel::class.java)
+
+        setContent {
+            MaterialTheme(colorScheme = dynamicColorScheme(this) ?: MaterialTheme.colorScheme) {
+                val uiState by viewModel.uiState.collectAsState()
+                EpisodeActionsScreen(
+                    uiState = uiState,
+                    onOpenOnPhone = { viewModel.openOnPhone() }
+                )
+            }
+        }
+    }
+
+    companion object {
+        const val EXTRA_EPISODE = "episode"
+        const val EXTRA_FEED = "feed"
+    }
+}
+
+@Composable
+fun EpisodeActionsScreen(uiState: EpisodeActionsUiState, onOpenOnPhone: () -> Unit) {
+    val item = uiState.item
+    val scrollState = rememberScalingLazyListState()
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        ScalingLazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = scrollState,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 24.dp),
+            autoCentering = null
+        ) {
+            item {
+                Text(
+                    text = DateFormatter.formatAbbrev(LocalContext.current, item.getPubDate()),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline,
+                    textAlign = TextAlign.Center
+                )
+            }
+            item {
+                Text(
+                    text = item.feed?.title ?: "",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline,
+                    textAlign = TextAlign.Center
+                )
+            }
+            item {
+                Text(
+                    text = item.title,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 8.dp, end = 8.dp, bottom = 4.dp),
+                    style = MaterialTheme.typography.titleSmall,
+                    textAlign = TextAlign.Center
+                )
+            }
+            item {
+                ListItem(
+                    text = stringResource(CommonR.string.wearos_open_on_phone),
+                    iconRes = CommonR.drawable.ic_phone_black,
+                    onClick = onOpenOnPhone
+                )
+            }
+        }
+        ScrollIndicator(state = scrollState, modifier = Modifier.align(Alignment.CenterEnd))
+    }
+}
