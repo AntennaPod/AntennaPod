@@ -129,7 +129,7 @@ fun MainListScreen(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -160,7 +160,7 @@ fun MainListScreen(
                         .padding(8.dp),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
