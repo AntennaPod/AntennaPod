@@ -76,9 +76,10 @@ class EpisodeDetailActivity : ComponentActivity() {
                     onSkipForward = { viewModel.skipForward() },
                     onSkipBackward = { viewModel.skipBackward() },
                     onMore = {
-                        val intent = Intent(this, EpisodeActionsActivity::class.java)
-                        intent.putExtra(EpisodeActionsActivity.EXTRA_EPISODE, episode)
-                        intent.putExtra(EpisodeActionsActivity.EXTRA_FEED, episode.feed)
+                        val intent = Intent(this, EpisodeActionsActivity::class.java).apply {
+                            putExtra(EpisodeActionsActivity.EXTRA_EPISODE, episode)
+                            putExtra(EpisodeActionsActivity.EXTRA_FEED, episode.feed)
+                        }
                         startActivity(intent)
                     }
                 )
