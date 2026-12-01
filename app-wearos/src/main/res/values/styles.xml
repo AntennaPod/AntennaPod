@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AntennaPod.WearOS" parent="@android:style/Theme.DeviceDefault">
+        <item name="action_icon_color">@android:color/white</item>
+    </style>
+</resources>
