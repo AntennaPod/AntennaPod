@@ -32,6 +32,7 @@ import de.danoeh.antennapod.model.download.DownloadResult;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.net.common.UrlChecker;
+import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.ui.preferences.screen.ParentalControlDialog;
 import de.danoeh.antennapod.net.discovery.CombinedSearcher;
@@ -262,7 +263,7 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
         .observeOn(AndroidSchedulers.mainThread())
         .subscribe(subscribedFeed -> {
             if (hasEpisodeDeepLink()) {
-                openEpisode(subscribedFeed.getId());
+                openEpisode(subscribedFeed.getId(), subscribedFeed.getState() != Feed.STATE_NOT_SUBSCRIBED);
             } else if (subscribedFeed.getState() == Feed.STATE_NOT_SUBSCRIBED) {
                 showFeedFragment(subscribedFeed.getId());
             } else {
@@ -334,7 +335,7 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
         .observeOn(AndroidSchedulers.mainThread())
         .subscribe(feedId -> {
             if (hasEpisodeDeepLink()) {
-                openEpisode(feedId);
+                openEpisode(feedId, false);
             } else {
                 showFeedFragment(feedId);
             }
@@ -390,10 +391,10 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
         return episodeGuid != null || episodeTitle != null;
     }
 
-    private void openEpisode(long feedId) {
+    private void openEpisode(long feedId, boolean refreshIfMissing) {
         Maybe.fromCallable(() -> {
             Feed feed = DBReader.getFeed(feedId, true, 0, Integer.MAX_VALUE);
-            return findEpisode(feed.getItems());
+            return EpisodeMatcher.findEpisode(feed.getItems(), episodeGuid, episodeTitle, episodeDate);
         })
         .subscribeOn(Schedulers.computation())
         .observeOn(AndroidSchedulers.mainThread())
@@ -405,44 +406,13 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
         }, error -> {
             Log.e(TAG, Log.getStackTraceString(error));
             showFeedFragment(feedId);
-        }, () -> showFeedFragment(feedId));
-    }
-
-    @Nullable
-    private FeedItem findEpisode(List<FeedItem> items) {
-        if (episodeGuid != null) {
-            for (FeedItem item : items) {
-                if (episodeGuid.equals(item.getItemIdentifier())) {
-                    return item;
-                }
+        }, () -> {
+            if (refreshIfMissing) {
+                Feed feed = DBReader.getFeed(feedId, false, 0, Integer.MAX_VALUE);
+                FeedUpdateManager.getInstance().runOnce(this, feed);
             }
-        }
-
-        if (episodeTitle == null) {
-            return null;
-        }
-
-        List<FeedItem> titleMatches = new ArrayList<>();
-        FeedItem closestMatch = null;
-        long smallestDateDifference = Long.MAX_VALUE;
-        for (FeedItem item : items) {
-            if (!episodeTitle.equals(item.getTitle())) {
-                continue;
-            }
-            titleMatches.add(item);
-            if (episodeDate != null && item.getPubDate() != null) {
-                long difference = Math.abs(item.getPubDate().getTime() - episodeDate);
-                if (difference < smallestDateDifference) {
-                    smallestDateDifference = difference;
-                    closestMatch = item;
-                }
-            }
-        }
-
-        if (episodeDate != null && closestMatch != null) {
-            return smallestDateDifference <= 24L * 60 * 60 * 1000 ? closestMatch : null;
-        }
-        return titleMatches.size() == 1 ? titleMatches.get(0) : null;
+            showFeedFragment(feedId);
+        });
     }
 
     private void showFeedFragment(long id) {
