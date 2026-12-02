@@ -395,9 +395,9 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
             Feed feed = DBReader.getFeed(feedId, true, 0, Integer.MAX_VALUE);
             return EpisodeMatcher.findEpisode(feed.getItems(), episodeGuid, episodeTitle, episodeDate);
         })
-        .subscribeOn(Schedulers.computation())
-        .observeOn(AndroidSchedulers.mainThread())
-        .subscribe(item -> {
+                .subscribeOn(Schedulers.computation())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(item -> {
             MainActivityStarter starter = new MainActivityStarter(this);
             starter.withOpenEpisode(item.getId()).withClearTop();
             finish();
