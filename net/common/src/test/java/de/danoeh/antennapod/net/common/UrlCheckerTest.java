@@ -216,6 +216,21 @@ public class UrlCheckerTest {
     }
 
     @Test
+    public void testAntennaPodEpisodeDeeplink() {
+        final String feed = "https://example.org/podcast.rss";
+        final String deepLink = "https://antennapod.org/deeplink/episode?url="
+                + URLEncoder.encode(feed) + "&eGuid=episode-123&eTitle=Episode&eDate=123456789";
+
+        assertEquals(feed, UrlChecker.prepareUrl(deepLink));
+        assertFalse(UrlChecker.isDeeplinkWithoutUrl(deepLink));
+    }
+
+    @Test
+    public void testAntennaPodEpisodeDeeplinkWithoutFeedUrl() {
+        assertTrue(UrlChecker.isDeeplinkWithoutUrl("https://antennapod.org/deeplink/episode?eTitle=Episode"));
+    }
+
+    @Test
     public void testProtocolRelativeUrlIsAbsolute() {
         final String in = "https://example.com";
         final String inBase = "http://examplebase.com";
