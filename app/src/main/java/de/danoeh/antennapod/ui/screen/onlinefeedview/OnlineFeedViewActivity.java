@@ -30,7 +30,6 @@ import de.danoeh.antennapod.model.download.DownloadError;
 import de.danoeh.antennapod.model.download.DownloadRequest;
 import de.danoeh.antennapod.model.download.DownloadResult;
 import de.danoeh.antennapod.model.feed.Feed;
-import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.net.common.UrlChecker;
 import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
@@ -416,7 +415,13 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
     }
 
     private void refreshFeedAndShowPreview(long feedId) {
-        Maybe.fromCallable(() -> DBReader.getFeed(feedId, false, 0, Integer.MAX_VALUE))
+        Maybe.fromCallable(() -> {
+            Feed feed = DBReader.getFeed(feedId, false, 0, Integer.MAX_VALUE);
+            if (feed == null) {
+                throw new IllegalStateException("Feed not found: " + feedId);
+            }
+            return feed;
+        })
                 .subscribeOn(Schedulers.computation())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(feed -> {
