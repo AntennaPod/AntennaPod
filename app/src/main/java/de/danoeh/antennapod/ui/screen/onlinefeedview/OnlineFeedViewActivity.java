@@ -4,6 +4,7 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.Spannable;
@@ -29,6 +30,7 @@ import de.danoeh.antennapod.model.download.DownloadError;
 import de.danoeh.antennapod.model.download.DownloadRequest;
 import de.danoeh.antennapod.model.download.DownloadResult;
 import de.danoeh.antennapod.model.feed.Feed;
+import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.net.common.UrlChecker;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.ui.preferences.screen.ParentalControlDialog;
@@ -80,6 +82,9 @@ import static de.danoeh.antennapod.ui.appstartintent.OnlineFeedviewActivityStart
 public class OnlineFeedViewActivity extends AppCompatActivity {
     private static final String TAG = "OnlineFeedViewActivity";
     private String selectedDownloadUrl;
+    private String episodeGuid;
+    private String episodeTitle;
+    private Long episodeDate;
     private Downloader downloader;
     private String username = null;
     private String password = null;
@@ -102,6 +107,19 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
         viewBinding.card.setCardBackgroundColor(ThemeUtils.getColorFromAttr(this, R.attr.colorSurface));
 
         String feedUrl = null;
+        Uri incomingUri = getIntent().getData();
+        if (incomingUri != null && "/deeplink/episode".equals(incomingUri.getPath())) {
+            episodeGuid = incomingUri.getQueryParameter("eGuid");
+            episodeTitle = incomingUri.getQueryParameter("eTitle");
+            String date = incomingUri.getQueryParameter("eDate");
+            if (date != null) {
+                try {
+                    episodeDate = Long.parseLong(date);
+                } catch (NumberFormatException e) {
+                    Log.w(TAG, "Invalid episode date in deep link: " + date);
+                }
+            }
+        }
         if (getIntent().hasExtra(ARG_FEEDURL)) {
             feedUrl = getIntent().getStringExtra(ARG_FEEDURL);
         } else if (TextUtils.equals(getIntent().getAction(), Intent.ACTION_SEND)) {
@@ -243,7 +261,9 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
         .subscribeOn(Schedulers.computation())
         .observeOn(AndroidSchedulers.mainThread())
         .subscribe(subscribedFeed -> {
-            if (subscribedFeed.getState() == Feed.STATE_NOT_SUBSCRIBED) {
+            if (hasEpisodeDeepLink()) {
+                openEpisode(subscribedFeed.getId());
+            } else if (subscribedFeed.getState() == Feed.STATE_NOT_SUBSCRIBED) {
                 showFeedFragment(subscribedFeed.getId());
             } else {
                 openFeed(subscribedFeed.getId());
@@ -312,7 +332,13 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
         })
         .subscribeOn(Schedulers.computation())
         .observeOn(AndroidSchedulers.mainThread())
-        .subscribe(this::showFeedFragment, error -> {
+        .subscribe(feedId -> {
+            if (hasEpisodeDeepLink()) {
+                openEpisode(feedId);
+            } else {
+                showFeedFragment(feedId);
+            }
+        }, error -> {
             error.printStackTrace();
             if (error instanceof UnsupportedFeedtypeException
                     && "html".equalsIgnoreCase(((UnsupportedFeedtypeException) error).getRootElement())) {
@@ -358,6 +384,65 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
             boolean rc = destinationFile.delete();
             Log.d(TAG, "Deleted feed source file. Result: " + rc);
         }
+    }
+
+    private boolean hasEpisodeDeepLink() {
+        return episodeGuid != null || episodeTitle != null;
+    }
+
+    private void openEpisode(long feedId) {
+        Maybe.fromCallable(() -> {
+            Feed feed = DBReader.getFeed(feedId, true, 0, Integer.MAX_VALUE);
+            return findEpisode(feed.getItems());
+        })
+        .subscribeOn(Schedulers.computation())
+        .observeOn(AndroidSchedulers.mainThread())
+        .subscribe(item -> {
+            MainActivityStarter starter = new MainActivityStarter(this);
+            starter.withOpenEpisode(item.getId()).withClearTop();
+            finish();
+            startActivity(starter.getIntent());
+        }, error -> {
+            Log.e(TAG, Log.getStackTraceString(error));
+            showFeedFragment(feedId);
+        }, () -> showFeedFragment(feedId));
+    }
+
+    @Nullable
+    private FeedItem findEpisode(List<FeedItem> items) {
+        if (episodeGuid != null) {
+            for (FeedItem item : items) {
+                if (episodeGuid.equals(item.getItemIdentifier())) {
+                    return item;
+                }
+            }
+        }
+
+        if (episodeTitle == null) {
+            return null;
+        }
+
+        List<FeedItem> titleMatches = new ArrayList<>();
+        FeedItem closestMatch = null;
+        long smallestDateDifference = Long.MAX_VALUE;
+        for (FeedItem item : items) {
+            if (!episodeTitle.equals(item.getTitle())) {
+                continue;
+            }
+            titleMatches.add(item);
+            if (episodeDate != null && item.getPubDate() != null) {
+                long difference = Math.abs(item.getPubDate().getTime() - episodeDate);
+                if (difference < smallestDateDifference) {
+                    smallestDateDifference = difference;
+                    closestMatch = item;
+                }
+            }
+        }
+
+        if (episodeDate != null && closestMatch != null) {
+            return smallestDateDifference <= 24L * 60 * 60 * 1000 ? closestMatch : null;
+        }
+        return titleMatches.size() == 1 ? titleMatches.get(0) : null;
     }
 
     private void showFeedFragment(long id) {
