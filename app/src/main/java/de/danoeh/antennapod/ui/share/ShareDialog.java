@@ -39,6 +39,13 @@ public class ShareDialog extends BottomSheetDialogFragment {
         FeedItem item = (FeedItem) getArguments().getSerializable(ARGUMENT_FEED_ITEM);
         ShareEpisodeDialogBinding viewBinding = ShareEpisodeDialogBinding.inflate(inflater);
 
+        String episodeLink = ShareUtils.getEpisodeDeepLink(item);
+        viewBinding.episodeLinkText.setText(episodeLink);
+        viewBinding.episodeLinkCard.setOnClickListener(v -> {
+            ShareUtils.shareLink(getContext(), episodeLink);
+            dismiss();
+        });
+
         if (item.getMedia() != null && item.getMedia().isDownloaded()) {
             viewBinding.mediaFileCardCard.setOnClickListener(v -> {
                 ShareUtils.shareFeedItemFile(getContext(), item.getMedia());
