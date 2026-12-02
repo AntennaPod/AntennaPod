@@ -398,20 +398,20 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
                 .subscribeOn(Schedulers.computation())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(item -> {
-            MainActivityStarter starter = new MainActivityStarter(this);
-            starter.withOpenEpisode(item.getId()).withClearTop();
-            finish();
-            startActivity(starter.getIntent());
-        }, error -> {
-            Log.e(TAG, Log.getStackTraceString(error));
-            showFeedFragment(feedId);
-        }, () -> {
-            if (refreshIfMissing) {
-                refreshFeedAndShowPreview(feedId);
-            } else {
-                showFeedFragment(feedId);
-            }
-        });
+                    MainActivityStarter starter = new MainActivityStarter(this);
+                    starter.withOpenEpisode(item.getId()).withClearTop();
+                    finish();
+                    startActivity(starter.getIntent());
+                }, error -> {
+                    Log.e(TAG, Log.getStackTraceString(error));
+                    showFeedFragment(feedId);
+                }, () -> {
+                    if (refreshIfMissing) {
+                        refreshFeedAndShowPreview(feedId);
+                    } else {
+                        showFeedFragment(feedId);
+                    }
+                });
     }
 
     private void refreshFeedAndShowPreview(long feedId) {
