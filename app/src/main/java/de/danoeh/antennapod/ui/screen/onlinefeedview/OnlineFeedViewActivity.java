@@ -408,11 +408,27 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
             showFeedFragment(feedId);
         }, () -> {
             if (refreshIfMissing) {
-                Feed feed = DBReader.getFeed(feedId, false, 0, Integer.MAX_VALUE);
-                FeedUpdateManager.getInstance().runOnce(this, feed);
+                refreshFeedAndShowPreview(feedId);
+            } else {
+                showFeedFragment(feedId);
             }
-            showFeedFragment(feedId);
         });
+    }
+
+    private void refreshFeedAndShowPreview(long feedId) {
+        Maybe.fromCallable(() -> DBReader.getFeed(feedId, false, 0, Integer.MAX_VALUE))
+                .subscribeOn(Schedulers.computation())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(feed -> {
+                    FeedUpdateManager updateManager = FeedUpdateManager.getInstance();
+                    if (updateManager != null) {
+                        updateManager.runOnce(this, feed);
+                    }
+                    showFeedFragment(feedId);
+                }, error -> {
+                    Log.e(TAG, Log.getStackTraceString(error));
+                    showFeedFragment(feedId);
+                });
     }
 
     private void showFeedFragment(long id) {
