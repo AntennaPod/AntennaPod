@@ -94,6 +94,9 @@ public class ShareUtils {
             }
         }
 
+        text += "\n\n" + context.getResources().getString(R.string.share_dialog_episode_deeplink) + ": ";
+        text += getEpisodeDeepLink(item);
+
         if (item.getMedia() != null && item.getMedia().getDownloadUrl() != null) {
             if (!abbreviate) {
                 text += "\n";
