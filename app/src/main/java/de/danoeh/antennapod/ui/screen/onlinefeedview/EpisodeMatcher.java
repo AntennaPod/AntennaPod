@@ -2,6 +2,7 @@ package de.danoeh.antennapod.ui.screen.onlinefeedview;
 
 import androidx.annotation.Nullable;
 import de.danoeh.antennapod.model.feed.FeedItem;
+import de.danoeh.antennapod.storage.database.FeedItemDuplicateGuesser;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +32,9 @@ final class EpisodeMatcher {
         long smallestDateDifference = Long.MAX_VALUE;
         boolean ambiguousClosestMatch = false;
         for (FeedItem item : items) {
-            if (!title.equals(item.getTitle())) {
+            if (!FeedItemDuplicateGuesser.sameAndNotEmpty(
+                    FeedItemDuplicateGuesser.canonicalizeTitle(title),
+                    FeedItemDuplicateGuesser.canonicalizeTitle(item.getTitle()))) {
                 continue;
             }
             titleMatches.add(item);
