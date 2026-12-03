@@ -107,25 +107,27 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
         viewBinding.card.setCardBackgroundColor(ThemeUtils.getColorFromAttr(this, R.attr.colorSurface));
 
         String feedUrl = null;
-        Uri incomingUri = getIntent().getData();
-        if (incomingUri != null && "/deeplink/episode".equals(incomingUri.getPath())) {
-            episodeGuid = incomingUri.getQueryParameter("eGuid");
-            episodeTitle = incomingUri.getQueryParameter("eTitle");
-            String date = incomingUri.getQueryParameter("eDate");
-            if (date != null) {
-                try {
-                    episodeDate = Long.parseLong(date);
-                } catch (NumberFormatException e) {
-                    Log.w(TAG, "Invalid episode date in deep link: " + date);
-                }
-            }
-        }
         if (getIntent().hasExtra(ARG_FEEDURL)) {
             feedUrl = getIntent().getStringExtra(ARG_FEEDURL);
         } else if (TextUtils.equals(getIntent().getAction(), Intent.ACTION_SEND)) {
             feedUrl = getIntent().getStringExtra(Intent.EXTRA_TEXT);
         } else if (TextUtils.equals(getIntent().getAction(), Intent.ACTION_VIEW)) {
             feedUrl = getIntent().getDataString();
+        }
+        if (feedUrl != null) {
+            Uri incomingUri = Uri.parse(feedUrl);
+            if ("/deeplink/episode".equals(incomingUri.getPath())) {
+                episodeGuid = incomingUri.getQueryParameter("eGuid");
+                episodeTitle = incomingUri.getQueryParameter("eTitle");
+                String date = incomingUri.getQueryParameter("eDate");
+                if (date != null) {
+                    try {
+                        episodeDate = Long.parseLong(date);
+                    } catch (NumberFormatException e) {
+                        Log.w(TAG, "Invalid episode date in deep link: " + date);
+                    }
+                }
+            }
         }
 
         if (feedUrl == null || UrlChecker.isDeeplinkWithoutUrl(feedUrl)) {
@@ -417,23 +419,17 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
     private void refreshFeedAndShowPreview(long feedId) {
         Maybe.fromCallable(() -> {
             Feed feed = DBReader.getFeed(feedId, false, 0, Integer.MAX_VALUE);
-            if (feed == null) {
-                throw new IllegalStateException("Feed not found: " + feedId);
-            }
             return feed;
         })
                 .subscribeOn(Schedulers.computation())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(feed -> {
-                    FeedUpdateManager updateManager = FeedUpdateManager.getInstance();
-                    if (updateManager != null) {
-                        updateManager.runOnce(this, feed);
-                    }
+                    FeedUpdateManager.getInstance().runOnce(this, feed);
                     showFeedFragment(feedId);
                 }, error -> {
                     Log.e(TAG, Log.getStackTraceString(error));
                     showFeedFragment(feedId);
-                });
+                }, () -> showFeedFragment(feedId));
     }
 
     private void showFeedFragment(long id) {
