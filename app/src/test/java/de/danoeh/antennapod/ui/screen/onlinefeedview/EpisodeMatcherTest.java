@@ -33,6 +33,14 @@ public class EpisodeMatcherTest {
     }
 
     @Test
+    public void titleMatchingUsesExistingTitleCanonicalization() {
+        FeedItem match = item("Episode — “Title”", "guid", EPISODE_DATE);
+
+        assertSame(match, EpisodeMatcher.findEpisode(
+                Collections.singletonList(match), null, "Episode - \"Title\"", EPISODE_DATE));
+    }
+
+    @Test
     public void duplicateTitleAndEquidistantDatesAreAmbiguous() {
         FeedItem before = item("Episode title", "before", EPISODE_DATE - 10_000);
         FeedItem after = item("Episode title", "after", EPISODE_DATE + 10_000);
