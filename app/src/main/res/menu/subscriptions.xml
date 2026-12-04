@@ -56,6 +56,12 @@
         custom:showAsAction="never" />
 
     <item
+        android:id="@+id/subscriptions_group_by_tag"
+        android:title="@string/subscriptions_group_by_tag"
+        android:checkable="true"
+        custom:showAsAction="never" />
+
+    <item
         android:id="@+id/show_archive"
         android:title="@string/archive_feed_label_noun"
         custom:showAsAction="never" />
