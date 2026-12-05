@@ -138,6 +138,14 @@ public class VariableSpeedDialog extends BottomSheetDialogFragment {
                     mediaController.sendCustomCommand(MediaLibrarySessionCallback.SESSION_COMMAND_SKIP_SILENCE,
                             MediaLibrarySessionCallback.createBundle(isChecked)));
         });
+
+        CheckBox pitchCorrectionCheckbox = root.findViewById(R.id.pitchCorrection);
+        pitchCorrectionCheckbox.setChecked(UserPreferences.isPitchCorrection());
+        pitchCorrectionCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            UserPreferences.setPitchCorrection(isChecked);
+            PlaybackController.bindToMedia3Service(getContext(), mediaController ->
+                    mediaController.setPlaybackSpeed(mediaController.getPlaybackParameters().speed));
+        });
         return root;
     }
 
