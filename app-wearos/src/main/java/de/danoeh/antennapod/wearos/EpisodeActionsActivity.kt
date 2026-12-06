@@ -57,7 +57,9 @@ class EpisodeActionsActivity : ComponentActivity() {
                     uiState = uiState,
                     onOpenOnPhone = { viewModel.openOnPhone() },
                     onNextPlaybackSpeed = { viewModel.nextPlaybackSpeed() },
-                    onSkipEpisode = { viewModel.skipEpisode() }
+                    onSkipEpisode = { viewModel.skipEpisode() },
+                    onDownloadToWatch = { viewModel.downloadToWatch() },
+                    onDeleteFromWatch = { viewModel.deleteFromWatch() }
                 )
             }
         }
@@ -74,7 +76,9 @@ fun EpisodeActionsScreen(
     uiState: EpisodeActionsUiState,
     onOpenOnPhone: () -> Unit,
     onNextPlaybackSpeed: () -> Unit,
-    onSkipEpisode: () -> Unit
+    onSkipEpisode: () -> Unit,
+    onDownloadToWatch: () -> Unit,
+    onDeleteFromWatch: () -> Unit
 ) {
     val item = uiState.item
     val scrollState = rememberScalingLazyListState()
@@ -153,6 +157,28 @@ fun EpisodeActionsScreen(
                     iconRes = CommonR.drawable.ic_phone_black,
                     onClick = onOpenOnPhone
                 )
+            }
+            if (uiState.download != null || item.media?.downloadUrl != null) {
+                item {
+                    when {
+                        uiState.download == null -> ListItem(
+                            text = stringResource(CommonR.string.wearos_download_to_watch),
+                            iconRes = R.drawable.ic_watch_download,
+                            onClick = onDownloadToWatch
+                        )
+                        uiState.download.progress != null -> ListItem(
+                            text = stringResource(CommonR.string.cancel_download_label),
+                            iconRes = R.drawable.ic_watch_download,
+                            progress = uiState.download.progress,
+                            onClick = onDeleteFromWatch
+                        )
+                        else -> ListItem(
+                            text = stringResource(CommonR.string.wearos_delete_from_watch),
+                            iconRes = CommonR.drawable.ic_delete,
+                            onClick = onDeleteFromWatch
+                        )
+                    }
+                }
             }
         }
         ScrollIndicator(state = scrollState, modifier = Modifier.align(Alignment.CenterEnd))
