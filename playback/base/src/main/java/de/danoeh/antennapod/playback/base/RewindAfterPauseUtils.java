@@ -45,7 +45,7 @@ public abstract class RewindAfterPauseUtils {
 
             int newPosition = currentPosition - (int) rewindTime;
 
-            return Math.max(newPosition, getSkipIntroPosition(playable));
+            return Math.max(newPosition, Math.min(currentPosition, getSkipIntroPosition(playable)));
         } else {
             return currentPosition;
         }

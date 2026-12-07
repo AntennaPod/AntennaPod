@@ -88,4 +88,25 @@ public class RewindAfterPauseUtilTest {
 
         assertEquals(SKIP_INTRO_SECONDS * 1000, position);
     }
+
+    @Test
+    public void testCalculatePositionWithRewindBeforeSkipIntroDoesNotJumpForward() {
+        final int ORIGINAL_POSITION = 5000;
+        final int SKIP_INTRO_SECONDS = 30;
+        long lastPlayed = System.currentTimeMillis() - RewindAfterPauseUtils.ELAPSED_TIME_FOR_SHORT_REWIND - 1000;
+
+        FeedPreferences preferences = new FeedPreferences(1, FeedPreferences.AutoDownloadSetting.GLOBAL,
+                FeedPreferences.AutoDeleteAction.GLOBAL, VolumeAdaptionSetting.OFF,
+                FeedPreferences.NewEpisodesAction.GLOBAL, null, null);
+        preferences.setFeedSkipIntro(SKIP_INTRO_SECONDS);
+        Feed feed = new Feed("url", null, "title");
+        feed.setPreferences(preferences);
+        FeedItem item = new FeedItem();
+        item.setFeed(feed);
+        FeedMedia media = new FeedMedia(0, item, 0, ORIGINAL_POSITION, 0, null, null, null, 0, null, 0, 0);
+
+        int position = RewindAfterPauseUtils.calculatePositionWithRewind(ORIGINAL_POSITION, lastPlayed, media);
+
+        assertEquals(ORIGINAL_POSITION, position);
+    }
 }
