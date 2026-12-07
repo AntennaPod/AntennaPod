@@ -64,7 +64,7 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
             = new SessionCommand("rewind", Bundle.EMPTY);
     protected static final SessionCommand SESSION_COMMAND_FAST_FORWARD
             = new SessionCommand("fast_forward", Bundle.EMPTY);
-    protected static final SessionCommand SESSION_COMMAND_PLAYBACK_SPEED
+    public static final SessionCommand SESSION_COMMAND_PLAYBACK_SPEED
             = new SessionCommand("playback_speed", Bundle.EMPTY);
     protected static final SessionCommand SESSION_COMMAND_NEXT_CHAPTER
             = new SessionCommand("next_chapter", Bundle.EMPTY);
@@ -124,13 +124,16 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
                 .add(SESSION_COMMAND_DISABLE_SLEEP_TIMER)
                 .add(SESSION_COMMAND_EXTEND_SLEEP_TIMER)
                 .build();
-        Player.Commands playerCommands = new Player.Commands.Builder()
-                .addAllCommands()
-                .build();
+        Player.Commands.Builder playerCommands = new Player.Commands.Builder()
+                .addAllCommands();
+        if (controller.getControllerVersion() != MediaSession.ControllerInfo.LEGACY_CONTROLLER_VERSION
+                && !context.getPackageName().equals(controller.getPackageName())) {
+            playerCommands.removeAll(Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM);
+        }
         return new MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(sessionCommands)
                 .setMediaButtonPreferences(buildCustomLayout())
-                .setAvailablePlayerCommands(playerCommands)
+                .setAvailablePlayerCommands(playerCommands.build())
                 .build();
     }
 
@@ -273,7 +276,7 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
                     .subscribe(media -> {
                         long startPosition = SkipUtils.skipIntroIfNecessary(context, media);
                         startPosition = RewindAfterPauseUtils.calculatePositionWithRewind(
-                                (int) startPosition, media.getLastPlayedTimeStatistics(), media);
+                                (int) startPosition, media.getLastPlayedTimeStatistics());
                         future.set(new MediaSession.MediaItemsWithStartPosition(
                                 Collections.singletonList(MediaItemAdapter.fromPlayable(context, media, false)),
                                 0, startPosition));
@@ -296,9 +299,12 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
                 })
                 .subscribeOn(Schedulers.io())
                 .subscribe(result -> {
-                    long startPosition = SkipUtils.skipIntroIfNecessary(context, result.second);
-                    startPosition = RewindAfterPauseUtils.calculatePositionWithRewind(
-                            (int) startPosition, result.second.getLastPlayedTimeStatistics(), result.second);
+                    long startPosition = startPositionMs;
+                    if (startPosition == C.TIME_UNSET) {
+                        startPosition = SkipUtils.skipIntroIfNecessary(context, result.second);
+                        startPosition = RewindAfterPauseUtils.calculatePositionWithRewind(
+                                (int) startPosition, result.second.getLastPlayedTimeStatistics());
+                    }
                     future.set(new MediaSession.MediaItemsWithStartPosition(result.first, index, startPosition));
                 }, error -> {
                     Log.e(TAG, "Failed to load media", error);
@@ -366,7 +372,7 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
                         media -> {
                             long startPosition = SkipUtils.skipIntroIfNecessary(context, media);
                             startPosition = RewindAfterPauseUtils.calculatePositionWithRewind(
-                                    (int) startPosition, media.getLastPlayedTimeStatistics(), media);
+                                    (int) startPosition, media.getLastPlayedTimeStatistics());
                             Log.d(TAG, "onPlaybackResumption: resuming id=" + media.getId()
                                     + ", title=" + (media.getItem() != null ? media.getItem().getTitle() : "null")
                                     + ", startPosition=" + startPosition);

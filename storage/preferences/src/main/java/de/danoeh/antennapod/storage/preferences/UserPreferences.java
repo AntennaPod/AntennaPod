@@ -9,7 +9,6 @@ import android.view.KeyEvent;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.app.NotificationCompat;
 import androidx.preference.PreferenceManager;
 
 import de.danoeh.antennapod.model.feed.FeedOrder;
@@ -51,7 +50,6 @@ public abstract class UserPreferences {
     public static final String PREF_DRAWER_ITEM_ORDER = "prefDrawerItemOrder";
     public static final String PREF_DRAWER_FEED_ORDER = "prefDrawerFeedOrder";
     public static final String PREF_DRAWER_FEED_COUNTER = "prefDrawerFeedIndicator";
-    public static final String PREF_EXPANDED_NOTIFICATION = "prefExpandNotify";
     public static final String PREF_USE_EPISODE_COVER = "prefEpisodeCover";
     public static final String PREF_SHOW_TIME_LEFT = "showTimeLeft";
     public static final String PREF_PERSISTENT_NOTIFICATION = "prefPersistNotify";
@@ -118,6 +116,7 @@ public abstract class UserPreferences {
     public static final String PREF_DELETE_REMOVES_FROM_QUEUE = "prefDeleteRemovesFromQueue";
     public static final String PREF_DOWNLOADS_BUTTON_ACTION = "prefDownloadsButtonAction";
     private static final String PREF_AUTOMATIC_EXPORT_FOLDER = "prefAutomaticExportFolder";
+    private static final String PREF_FIRST_SUBSCRIPTION_TIME = "prefFirstSubscriptionTime";
 
     // Mediaplayer
     private static final String PREF_PLAYBACK_SPEED = "prefPlaybackSpeed";
@@ -337,19 +336,6 @@ public abstract class UserPreferences {
 
     public static void setAutomaticExportFolder(@Nullable String folder) {
         prefs.edit().putString(PREF_AUTOMATIC_EXPORT_FOLDER, folder).apply();
-    }
-
-    /**
-     * Returns notification priority.
-     *
-     * @return NotificationCompat.PRIORITY_MAX or NotificationCompat.PRIORITY_DEFAULT
-     */
-    public static int getNotifyPriority() {
-        if (prefs.getBoolean(PREF_EXPANDED_NOTIFICATION, false)) {
-            return NotificationCompat.PRIORITY_MAX;
-        } else {
-            return NotificationCompat.PRIORITY_DEFAULT;
-        }
     }
 
     /**
@@ -845,6 +831,14 @@ public abstract class UserPreferences {
         String str = prefs.getString(PREF_NEW_EPISODES_ACTION,
                 "" + FeedPreferences.NewEpisodesAction.ADD_TO_INBOX.code);
         return FeedPreferences.NewEpisodesAction.fromCode(Integer.parseInt(str));
+    }
+
+    public static long getFirstSubscriptionTime() {
+        return prefs.getLong(PREF_FIRST_SUBSCRIPTION_TIME, 0);
+    }
+
+    public static void setFirstSubscriptionTime(long time) {
+        prefs.edit().putLong(PREF_FIRST_SUBSCRIPTION_TIME, time).apply();
     }
 
     /**

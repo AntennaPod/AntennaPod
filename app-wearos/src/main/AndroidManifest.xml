@@ -10,7 +10,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:theme="@android:style/Theme.DeviceDefault">
+        android:theme="@style/Theme.AntennaPod.WearOS">
 
         <meta-data
             android:name="com.google.android.wearable.standalone"
@@ -41,6 +41,11 @@
 
         <activity
             android:name="de.danoeh.antennapod.wearos.EpisodeDetailActivity"
+            android:exported="false"
+            android:taskAffinity=".wearos" />
+
+        <activity
+            android:name="de.danoeh.antennapod.wearos.EpisodeActionsActivity"
             android:exported="false"
             android:taskAffinity=".wearos" />
 

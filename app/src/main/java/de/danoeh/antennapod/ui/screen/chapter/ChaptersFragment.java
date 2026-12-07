@@ -1,7 +1,6 @@
 package de.danoeh.antennapod.ui.screen.chapter;
 
 import android.app.Dialog;
-import android.content.DialogInterface;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
@@ -17,14 +16,14 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.event.PlayerStatusEvent;
 import de.danoeh.antennapod.event.playback.PlaybackPositionEvent;
 import de.danoeh.antennapod.model.feed.Chapter;
 import de.danoeh.antennapod.model.feed.FeedMedia;
-import de.danoeh.antennapod.model.playback.Playable;
-import de.danoeh.antennapod.playback.service.PlaybackController;
+import de.danoeh.antennapod.playback.service.PlaybackServiceStarter;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import de.danoeh.antennapod.ui.chapters.ChapterUtils;
@@ -41,9 +40,10 @@ public class ChaptersFragment extends AppCompatDialogFragment {
     private ChaptersListAdapter adapter;
     private Disposable disposable;
     private int focusedChapter = -1;
-    private Playable media;
+    private FeedMedia media;
     private LinearLayoutManager layoutManager;
     private ProgressBar progressBar;
+    private SwipeRefreshLayout swipeRefreshLayout;
 
     @NonNull
     @Override
@@ -53,14 +53,8 @@ public class ChaptersFragment extends AppCompatDialogFragment {
                 .setTitle(getString(R.string.chapters_label))
                 .setView(onCreateView(getLayoutInflater()))
                 .setPositiveButton(getString(R.string.close_label), null) //dismisses
-                .setNeutralButton(getString(R.string.refresh_label), null)
                 .create();
         dialog.show();
-        dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setVisibility(View.INVISIBLE);
-        dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener(v -> {
-            progressBar.setVisibility(View.VISIBLE);
-            loadMediaInfo(true);
-        });
 
         return dialog;
     }
@@ -69,6 +63,9 @@ public class ChaptersFragment extends AppCompatDialogFragment {
     public View onCreateView(@NonNull LayoutInflater inflater) {
         View root = inflater.inflate(R.layout.simple_list_fragment, null, false);
         root.findViewById(R.id.toolbar).setVisibility(View.GONE);
+        swipeRefreshLayout = root.findViewById(R.id.swipeRefresh);
+        swipeRefreshLayout.setEnabled(false);
+        swipeRefreshLayout.setOnRefreshListener(() -> loadMediaInfo(true));
         RecyclerView recyclerView = root.findViewById(R.id.recyclerView);
         progressBar = root.findViewById(R.id.progLoading);
         layoutManager = new LinearLayoutManager(getActivity());
@@ -78,12 +75,7 @@ public class ChaptersFragment extends AppCompatDialogFragment {
 
         adapter = new ChaptersListAdapter(getActivity(), pos -> {
             Chapter chapter = adapter.getItem(pos);
-            PlaybackController.bindToMedia3Service(getActivity(), controller -> {
-                if (!controller.isPlaying()) {
-                    controller.play();
-                }
-                controller.seekTo(chapter.getStart());
-            });
+            new PlaybackServiceStarter(getActivity(), media).withStartPosition(chapter.getStart()).start();
             updateChapterSelection(pos, true);
         });
         recyclerView.setAdapter(adapter);
@@ -125,7 +117,7 @@ public class ChaptersFragment extends AppCompatDialogFragment {
         adapter.notifyTimeChanged(event.getPosition());
     }
 
-    private int getCurrentChapter(Playable media, int position) {
+    private int getCurrentChapter(FeedMedia media, int position) {
         if (media == null) {
             return -1;
         }
@@ -137,7 +129,7 @@ public class ChaptersFragment extends AppCompatDialogFragment {
             disposable.dispose();
         }
         disposable = Maybe.create(emitter -> {
-            Playable media = DBReader.getFeedMedia(PlaybackPreferences.getCurrentlyPlayingFeedMediaId());
+            FeedMedia media = DBReader.getFeedMedia(PlaybackPreferences.getCurrentlyPlayingFeedMediaId());
             if (media != null) {
                 ChapterUtils.loadChapters(media, getContext(), forceRefresh);
                 emitter.onSuccess(media);
@@ -147,11 +139,11 @@ public class ChaptersFragment extends AppCompatDialogFragment {
         })
         .subscribeOn(Schedulers.computation())
         .observeOn(AndroidSchedulers.mainThread())
-        .subscribe(media -> onMediaChanged((Playable) media),
+        .subscribe(media -> onMediaChanged((FeedMedia) media),
                 error -> Log.e(TAG, Log.getStackTraceString(error)));
     }
 
-    private void onMediaChanged(Playable media) {
+    private void onMediaChanged(FeedMedia media) {
         this.media = media;
         focusedChapter = -1;
         if (adapter == null) {
@@ -164,11 +156,9 @@ public class ChaptersFragment extends AppCompatDialogFragment {
             progressBar.setVisibility(View.GONE);
         }
         adapter.setMedia(media);
-        ((AlertDialog) getDialog()).getButton(DialogInterface.BUTTON_NEUTRAL).setVisibility(View.INVISIBLE);
-        if (media instanceof FeedMedia && ((FeedMedia) media).getItem() != null
-                && !TextUtils.isEmpty(((FeedMedia) media).getItem().getPodcastIndexChapterUrl())) {
-            ((AlertDialog) getDialog()).getButton(DialogInterface.BUTTON_NEUTRAL).setVisibility(View.VISIBLE);
-        }
+        swipeRefreshLayout.setRefreshing(false);
+        swipeRefreshLayout.setEnabled(media.getItem() != null
+                && !TextUtils.isEmpty(media.getItem().getPodcastIndexChapterUrl()));
         int positionOfCurrentChapter = getCurrentChapter(media, media.getPosition());
         updateChapterSelection(positionOfCurrentChapter, true);
     }

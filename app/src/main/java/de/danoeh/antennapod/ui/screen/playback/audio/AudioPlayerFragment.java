@@ -2,7 +2,6 @@ package de.danoeh.antennapod.ui.screen.playback.audio;
 
 import android.os.Bundle;
 import android.util.Log;
-import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
@@ -32,7 +31,6 @@ import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import de.danoeh.antennapod.ui.appstartintent.MainActivityStarter;
-import de.danoeh.antennapod.ui.appstartintent.MediaButtonStarter;
 import de.danoeh.antennapod.ui.appstartintent.OnlineFeedviewActivityStarter;
 import de.danoeh.antennapod.ui.chapters.ChapterUtils;
 import de.danoeh.antennapod.ui.episodes.PlaybackSpeedUtils;
@@ -51,7 +49,6 @@ import java.text.NumberFormat;
 import java.util.Collections;
 import java.util.List;
 
-import de.danoeh.antennapod.BuildConfig;
 import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.activity.MainActivity;
 import de.danoeh.antennapod.ui.common.Converter;
@@ -68,9 +65,9 @@ import de.danoeh.antennapod.ui.episodeslist.FeedItemMenuHandler;
 import de.danoeh.antennapod.model.feed.Chapter;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedMedia;
-import de.danoeh.antennapod.model.playback.Playable;
 import de.danoeh.antennapod.playback.cast.CastEnabledActivity;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
+import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Maybe;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.Disposable;
@@ -189,21 +186,15 @@ public class AudioPlayerFragment extends Fragment implements
 
     private void setupControlButtons() {
         butRev.setOnClickListener(v -> {
-            if (BuildConfig.USE_MEDIA3_PLAYBACK_SERVICE) {
-                final FeedMedia media = currentMedia;
-                PlaybackController.bindToMedia3Service(getContext(), controller -> {
-                    if (controller.getCurrentMediaItem() != null) {
-                        controller.seekBack();
-                    } else if (media != null) {
-                        seekWithoutPlaybackService(media,
-                                Math.max(0, media.getPosition() - UserPreferences.getRewindSecs() * 1000));
-                    }
-                });
-            } else {
-                PlaybackController.bindToService(getActivity(), playbackService ->
-                        playbackService.seekTo(playbackService.getCurrentPosition()
-                                - UserPreferences.getRewindSecs() * 1000));
-            }
+            final FeedMedia media = currentMedia;
+            PlaybackController.bindToMedia3Service(getContext(), controller -> {
+                if (controller.getCurrentMediaItem() != null) {
+                    controller.seekBack();
+                } else if (media != null) {
+                    seekWithoutPlaybackService(media,
+                            Math.max(0, media.getPosition() - UserPreferences.getRewindSecs() * 1000));
+                }
+            });
         });
         butRev.setOnLongClickListener(v -> {
             SkipPreferenceDialog.showSkipPreference(getContext(),
@@ -213,34 +204,21 @@ public class AudioPlayerFragment extends Fragment implements
         butPlay.setOnClickListener(v -> {
             if (PlaybackServiceInterface.isPlaying
                     && PlaybackPreferences.getCurrentPlayerStatus() == PlaybackPreferences.PLAYER_STATUS_PLAYING) {
-                if (BuildConfig.USE_MEDIA3_PLAYBACK_SERVICE) {
-                    PlaybackController.bindToMedia3Service(getContext(), MediaController::pause);
-                } else {
-                    getActivity().sendBroadcast(
-                            MediaButtonStarter.createIntent(getContext(), KeyEvent.KEYCODE_MEDIA_PAUSE));
-                }
+                PlaybackController.bindToMedia3Service(getContext(), MediaController::pause);
             } else {
-                new PlaybackServiceStarter(getContext(), currentMedia)
-                        .callEvenIfRunning(true)
-                        .start();
+                new PlaybackServiceStarter(getContext(), currentMedia).start();
             }
         });
         butFF.setOnClickListener(v -> {
-            if (BuildConfig.USE_MEDIA3_PLAYBACK_SERVICE) {
-                final FeedMedia media = currentMedia;
-                PlaybackController.bindToMedia3Service(getContext(), controller -> {
-                    if (controller.getCurrentMediaItem() != null) {
-                        controller.seekForward();
-                    } else if (media != null) {
-                        seekWithoutPlaybackService(media, Math.min(media.getDuration(),
-                                media.getPosition() + UserPreferences.getFastForwardSecs() * 1000));
-                    }
-                });
-            } else {
-                PlaybackController.bindToService(getActivity(), playbackService ->
-                        playbackService.seekTo(playbackService.getCurrentPosition()
-                                + UserPreferences.getFastForwardSecs() * 1000));
-            }
+            final FeedMedia media = currentMedia;
+            PlaybackController.bindToMedia3Service(getContext(), controller -> {
+                if (controller.getCurrentMediaItem() != null) {
+                    controller.seekForward();
+                } else if (media != null) {
+                    seekWithoutPlaybackService(media, Math.min(media.getDuration(),
+                            media.getPosition() + UserPreferences.getFastForwardSecs() * 1000));
+                }
+            });
         });
         butFF.setOnLongClickListener(v -> {
             SkipPreferenceDialog.showSkipPreference(getContext(),
@@ -248,12 +226,7 @@ public class AudioPlayerFragment extends Fragment implements
             return false;
         });
         butSkip.setOnClickListener(v -> {
-            if (BuildConfig.USE_MEDIA3_PLAYBACK_SERVICE) {
-                PlaybackController.bindToMedia3Service(getContext(), MediaController::seekToNextMediaItem);
-            } else {
-                getActivity().sendBroadcast(
-                        MediaButtonStarter.createIntent(getContext(), KeyEvent.KEYCODE_MEDIA_NEXT));
-            }
+            PlaybackController.bindToMedia3Service(getContext(), MediaController::seekToNextMediaItem);
         });
     }
 
@@ -263,7 +236,7 @@ public class AudioPlayerFragment extends Fragment implements
             return;
         }
         if (FeedItemEvent.indexOfItemWithId(event.items, currentMedia.getItemId()) != -1) {
-            AudioPlayerFragment.this.loadMediaInfo(false);
+            AudioPlayerFragment.this.loadMediaInfo();
         }
         if (event.items.isEmpty()) {
             // The unread update event is sometimes abused to trigger UI updates
@@ -298,16 +271,14 @@ public class AudioPlayerFragment extends Fragment implements
         txtvPlaybackSpeed.setText(speedStr);
     }
 
-    private void loadMediaInfo(boolean includingChapters) {
+    private void loadMediaInfo() {
         if (disposable != null) {
             disposable.dispose();
         }
         disposable = Maybe.<FeedMedia>create(emitter -> {
             FeedMedia media = DBReader.getFeedMedia(PlaybackPreferences.getCurrentlyPlayingFeedMediaId());
             if (media != null) {
-                if (includingChapters) {
-                    ChapterUtils.loadChapters(media, getContext(), false);
-                }
+                media.setChapters(ChapterUtils.getCachedChapters(media));
                 emitter.onSuccess(media);
             } else {
                 emitter.onComplete();
@@ -318,10 +289,17 @@ public class AudioPlayerFragment extends Fragment implements
         .subscribe(media -> {
             currentMedia = media;
             updateUi();
-            if (media.getChapters() == null && !includingChapters) {
-                loadMediaInfo(true);
+            if (media.getChapters() == null) {
+                loadChapters(media);
             }
         }, error -> Log.e(TAG, Log.getStackTraceString(error)));
+    }
+
+    private void loadChapters(FeedMedia media) {
+        disposable = Completable.fromAction(() -> ChapterUtils.loadChapters(media, getContext(), false))
+                .subscribeOn(Schedulers.computation())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(this::updateUi, error -> Log.e(TAG, Log.getStackTraceString(error)));
     }
 
     private void updateUi() {
@@ -339,7 +317,7 @@ public class AudioPlayerFragment extends Fragment implements
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onPlayerStatusEvent(PlayerStatusEvent event) {
-        loadMediaInfo(false);
+        loadMediaInfo();
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
@@ -349,14 +327,14 @@ public class AudioPlayerFragment extends Fragment implements
         toolbar.getMenu().findItem(R.id.set_sleeptimer_item).setVisible(!timerActive);
         toolbar.getMenu().findItem(R.id.disable_sleeptimer_item).setVisible(timerActive);
         if (event.isCancelled() || event.wasJustEnabled() || event.isOver()) {
-            AudioPlayerFragment.this.loadMediaInfo(false);
+            AudioPlayerFragment.this.loadMediaInfo();
         }
     }
 
     @Override
     public void onStart() {
         super.onStart();
-        loadMediaInfo(false);
+        loadMediaInfo();
         EventBus.getDefault().register(this);
         txtvRev.setText(NumberFormat.getInstance().format(UserPreferences.getRewindSecs()));
         txtvFF.setText(NumberFormat.getInstance().format(UserPreferences.getFastForwardSecs()));
@@ -379,10 +357,6 @@ public class AudioPlayerFragment extends Fragment implements
             progressIndicator.setVisibility(View.VISIBLE);
         } else if (event.hasEnded()) {
             progressIndicator.setVisibility(View.GONE);
-        } else if (currentMedia != null && !currentMedia.localFileAvailable()) {
-            sbPosition.setSecondaryProgress((int) (event.getProgress() * sbPosition.getMax()));
-        } else {
-            sbPosition.setSecondaryProgress(0);
         }
     }
 
@@ -401,7 +375,7 @@ public class AudioPlayerFragment extends Fragment implements
             currentChapterIndex = Chapter.getAfterPosition(currentMedia.getChapters(), convertedPosition);
         }
         Log.d(TAG, "currentPosition " + Converter.getDurationStringLong(convertedPosition));
-        if (convertedPosition == Playable.INVALID_TIME || convertedDuration == Playable.INVALID_TIME) {
+        if (convertedPosition == FeedMedia.INVALID_TIME || convertedDuration == FeedMedia.INVALID_TIME) {
             Log.w(TAG, "Could not react to position observer update because of invalid time");
             return;
         }
@@ -449,13 +423,8 @@ public class AudioPlayerFragment extends Fragment implements
                     position = (int) currentMedia.getChapters().get(currentChapterIndex).getStart();
                     seekedToChapterStart = true;
                     final int positionFinal = position;
-                    if (BuildConfig.USE_MEDIA3_PLAYBACK_SERVICE) {
-                        PlaybackController.bindToMedia3Service(getContext(), controller ->
-                                controller.seekTo(positionFinal));
-                    } else {
-                        PlaybackController.bindToService(getActivity(), playbackService ->
-                                playbackService.seekTo(positionFinal));
-                    }
+                    PlaybackController.bindToMedia3Service(getContext(), controller ->
+                            controller.seekTo(positionFinal));
                     sbPosition.highlightCurrentChapter();
                 }
                 txtvSeek.setText(currentMedia.getChapters().get(newChapterIndex).getTitle()
@@ -484,19 +453,14 @@ public class AudioPlayerFragment extends Fragment implements
             seekedToChapterStart = false;
         } else if (currentMedia != null) {
             final float prog = seekBar.getProgress() / ((float) seekBar.getMax());
-            if (BuildConfig.USE_MEDIA3_PLAYBACK_SERVICE) {
-                final FeedMedia media = currentMedia;
-                PlaybackController.bindToMedia3Service(getContext(), controller -> {
-                    if (controller.getCurrentMediaItem() != null) {
-                        controller.seekTo((long) (controller.getDuration() * prog));
-                    } else {
-                        seekWithoutPlaybackService(media, (int) (media.getDuration() * prog));
-                    }
-                });
-            } else {
-                PlaybackController.bindToService(getActivity(), playbackService ->
-                        playbackService.seekTo((int) (playbackService.getDuration() * prog)));
-            }
+            final FeedMedia media = currentMedia;
+            PlaybackController.bindToMedia3Service(getContext(), controller -> {
+                if (controller.getCurrentMediaItem() != null) {
+                    controller.seekTo((long) (controller.getDuration() * prog));
+                } else {
+                    seekWithoutPlaybackService(media, (int) (media.getDuration() * prog));
+                }
+            });
         }
         cardViewSeek.setScaleX(1f);
         cardViewSeek.setScaleY(1f);
@@ -556,6 +520,13 @@ public class AudioPlayerFragment extends Fragment implements
             startActivity(new OnlineFeedviewActivityStarter(getContext(), feed.getDownloadUrl()).getIntent());
         } else {
             new MainActivityStarter(getContext()).withOpenFeed(feed.getId()).withClearTop().start();
+        }
+    }
+
+    public void updateVideoPlayer() {
+        Fragment cover = getChildFragmentManager().findFragmentByTag("f" + POS_COVER);
+        if (cover instanceof CoverFragment) {
+            ((CoverFragment) cover).updateVideoPlayer();
         }
     }
 

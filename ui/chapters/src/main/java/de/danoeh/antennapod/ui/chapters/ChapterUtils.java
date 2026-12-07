@@ -5,6 +5,7 @@ import android.content.Context;
 import android.net.Uri;
 import android.text.TextUtils;
 import android.util.Log;
+import android.util.Pair;
 import android.webkit.URLUtil;
 
 import androidx.annotation.NonNull;
@@ -16,7 +17,6 @@ import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.parser.feed.PodcastIndexChapterParser;
 import de.danoeh.antennapod.parser.media.id3.ChapterReader;
 import de.danoeh.antennapod.parser.media.id3.ID3ReaderException;
-import de.danoeh.antennapod.model.playback.Playable;
 import de.danoeh.antennapod.parser.media.vorbis.VorbisCommentChapterReader;
 import de.danoeh.antennapod.parser.media.vorbis.VorbisCommentReaderException;
 import de.danoeh.antennapod.parser.media.m4a.M4AChapterReader;
@@ -33,6 +33,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.io.SequenceInputStream;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -44,11 +45,29 @@ import java.util.Locale;
 public class ChapterUtils {
 
     private static final String TAG = "ChapterUtils";
+    private static volatile Pair<Object, List<Chapter>> cachedChapters = null;
 
     private ChapterUtils() {
     }
 
-    public static void loadChapters(Playable playable, Context context, boolean forceRefresh) {
+    /**
+     * Returns the chapters of the media if they were loaded before and are still up to date, without any I/O.
+     * Returns null if the chapters still need to be loaded using loadChapters.
+     */
+    public static List<Chapter> getCachedChapters(FeedMedia playable) {
+        Pair<Object, List<Chapter>> cached = cachedChapters;
+        if (cached == null || playable.getItem() == null || !cached.first.equals(getChaptersCacheKey(playable))) {
+            return null;
+        }
+        return cached.second;
+    }
+
+    /**
+     * Might need network, so call on a background thread. Synchronized and cached, so concurrent callers
+     * for the same media only load once: the first caller loads, the others wait and use its result.
+     * This avoids bursts of network requests from all over the app once a new episode gets loaded.
+     */
+    public static synchronized void loadChapters(FeedMedia playable, Context context, boolean forceRefresh) {
         if (playable.getChapters() != null && !forceRefresh) {
             // Already loaded
             return;
@@ -57,29 +76,43 @@ public class ChapterUtils {
         try {
             List<Chapter> chaptersFromDatabase = null;
             List<Chapter> chaptersFromPodcastIndex = null;
-            if (playable instanceof FeedMedia) {
-                FeedMedia feedMedia = (FeedMedia) playable;
-                if (feedMedia.getItem() == null) {
-                    feedMedia.setItem(DBReader.getFeedItem(feedMedia.getItemId()));
-                }
-                if (feedMedia.getItem().hasChapters()) {
-                    chaptersFromDatabase = DBReader.loadChaptersOfFeedItem(feedMedia.getItem());
-                }
-
-                if (!TextUtils.isEmpty(feedMedia.getItem().getPodcastIndexChapterUrl())) {
-                    chaptersFromPodcastIndex = ChapterUtils.loadChaptersFromUrl(
-                            feedMedia.getItem().getPodcastIndexChapterUrl(), forceRefresh);
-                }
+            if (playable.getItem() == null) {
+                playable.setItem(DBReader.getFeedItem(playable.getItemId()));
+            }
+            List<Chapter> cached = getCachedChapters(playable);
+            if (!forceRefresh && cached != null) {
+                playable.setChapters(cached);
+                return;
+            }
+            boolean loadingFailed = false;
+            if (playable.getItem().hasChapters()) {
+                chaptersFromDatabase = DBReader.loadChaptersOfFeedItem(playable.getItem());
             }
 
-            List<Chapter> chaptersFromMediaFile = ChapterUtils.loadChaptersFromMediaFile(playable, context);
+            if (!TextUtils.isEmpty(playable.getItem().getPodcastIndexChapterUrl())) {
+                chaptersFromPodcastIndex = ChapterUtils.loadChaptersFromUrl(
+                        playable.getItem().getPodcastIndexChapterUrl(), forceRefresh);
+            }
+
+            List<Chapter> chaptersFromMediaFile = null;
+            try {
+                chaptersFromMediaFile = ChapterUtils.loadChaptersFromMediaFile(playable, context);
+            } catch (InterruptedIOException e) {
+                throw e;
+            } catch (IOException e) {
+                Log.e(TAG, "Unable to open media file: " + e.getMessage());
+                loadingFailed = true;
+            }
             List<Chapter> chaptersMergePhase1 = ChapterMerger.merge(chaptersFromDatabase, chaptersFromMediaFile);
             List<Chapter> chapters = ChapterMerger.merge(chaptersMergePhase1, chaptersFromPodcastIndex);
             if (chapters == null) {
-                // Do not try loading again. There are no chapters or parsing failed.
+                // Do not try loading again for this object. There are no chapters or parsing failed.
                 playable.setChapters(Collections.emptyList());
             } else {
                 playable.setChapters(chapters);
+            }
+            if (!loadingFailed) {
+                cachedChapters = new Pair<>(getChaptersCacheKey(playable), playable.getChapters());
             }
         } catch (InterruptedIOException e) {
             Log.d(TAG, "Chapter loading interrupted");
@@ -87,8 +120,15 @@ public class ChapterUtils {
         }
     }
 
-    public static List<Chapter> loadChaptersFromMediaFile(Playable playable, Context context)
-            throws InterruptedIOException {
+    // Includes everything the chapters are loaded from, so downloading the episode or a feed update invalidates it
+    private static Object getChaptersCacheKey(FeedMedia playable) {
+        return Arrays.asList(playable.getId(), playable.localFileAvailable(),
+                playable.getItem().hasChapters(), playable.getItem().getPodcastIndexChapterUrl(),
+                playable.getItem().getFeed() != null ? playable.getItem().getFeed().getLastRefreshAttempt() : 0);
+    }
+
+    public static List<Chapter> loadChaptersFromMediaFile(FeedMedia playable, Context context)
+            throws IOException {
         // Load the first few bytes to detect the format.
         // Then stitch the format back onto the stream and pass it to the chapter reader.
         // If we were unable to detect the format, we stitch and send it to the first reader,
@@ -96,12 +136,13 @@ public class ChapterUtils {
         // This reduces the number of times we have to open a new stream as much as possible.
         MediaFormatDetector.Format format = MediaFormatDetector.Format.UNKNOWN;
         MediaFormatDetector.Format hint = MediaFormatDetector.Format.UNKNOWN;
-        try (CountingInputStream sniffStream = openStream(playable, context)) {
+        CountingInputStream sniffStream = openStream(playable, context);
+        try (sniffStream) {
             MediaFormatDetector.Result detection = MediaFormatDetector.detect(sniffStream);
             format = detection.format;
             if (format == MediaFormatDetector.Format.UNKNOWN) {
                 hint = detectHintFromMetadata(
-                        ((FeedMedia) playable).getMimeType(), playable.getStreamUrl());
+                        playable.getMimeType(), playable.getStreamUrl());
             }
             InputStream reconstructed = new SequenceInputStream(
                     new ByteArrayInputStream(detection.bytes), sniffStream);
@@ -212,7 +253,7 @@ public class ChapterUtils {
         return false;
     }
 
-    private static List<Chapter> tryFreshStreamParser(Playable playable, Context context,
+    private static List<Chapter> tryFreshStreamParser(FeedMedia playable, Context context,
                                                       MediaFormatDetector.Format format) throws InterruptedIOException {
         try (CountingInputStream in = openStream(playable, context)) {
             return readChaptersFromInputStream(in, format);
@@ -224,7 +265,7 @@ public class ChapterUtils {
         }
     }
 
-    private static CountingInputStream openStream(Playable playable, Context context) throws IOException {
+    private static CountingInputStream openStream(FeedMedia playable, Context context) throws IOException {
         if (playable.localFileAvailable()) {
             if (playable.getLocalFileUrl() == null) {
                 throw new IOException("No local url");
@@ -242,6 +283,9 @@ public class ChapterUtils {
             Response response = AntennapodHttpClient.getHttpClient().newCall(request).execute();
             if (response.body() == null) {
                 throw new IOException("Body is null");
+            } else if (!response.isSuccessful()) {
+                response.close();
+                throw new IOException("Unexpected HTTP status " + response.code());
             }
             return new CountingInputStream(new BufferedInputStream(response.body().byteStream()));
         }
