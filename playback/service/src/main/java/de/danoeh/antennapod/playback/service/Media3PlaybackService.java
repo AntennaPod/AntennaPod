@@ -770,6 +770,9 @@ public class Media3PlaybackService extends MediaLibraryService {
                         || (action == FeedPreferences.AutoDeleteAction.GLOBAL && autoDeleteEnabledGlobally);
                 if (shouldAutoDelete && (!item.isTagged(FeedItem.TAG_FAVORITE)
                         || !UserPreferences.shouldFavoriteKeepEpisode())) {
+                    if (media.getId() == PlaybackPreferences.getCurrentlyPlayingFeedMediaId()) {
+                        PlaybackPreferences.writeNoMediaPlaying();
+                    }
                     DBWriter.deleteFeedMediaOfItem(this, media);
                 }
             }
