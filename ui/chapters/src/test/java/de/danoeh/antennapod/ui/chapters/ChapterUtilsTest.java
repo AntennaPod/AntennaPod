@@ -206,6 +206,15 @@ public class ChapterUtilsTest {
         assertEquals("Chapter 1 - ❤️😊", chapters.get(0).getTitle());
     }
 
+    @Test
+    public void testLoadChaptersFromMediaFile_m4aQuickTimeChapterTrack_readsChapters() throws Exception {
+        List<Chapter> chapters = loadFixtureChapters("auphonic.m4a", "audio/mp4");
+
+        assertEquals(4, chapters.size());
+        assertEquals(3000, chapters.get(1).getStart());
+        assertEquals("Chapter 2 - ßöÄ", chapters.get(1).getTitle());
+    }
+
     private List<Chapter> loadFixtureChapters(String filename, String mimeType) throws Exception {
         Context context = ApplicationProvider.getApplicationContext();
         String path = new File(getClass().getClassLoader().getResource(filename).toURI()).getPath();
