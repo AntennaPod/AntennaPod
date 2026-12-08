@@ -1061,4 +1061,7 @@
     <string name="wearos_play_on_phone" tools:ignore="UnusedResources">Play on phone</string>
     <string name="wearos_browse_phone" tools:ignore="UnusedResources">Browse phone</string>
     <string name="wearos_open_on_phone" tools:ignore="UnusedResources">Open on phone</string>
+    <string name="wearos_download_to_watch" tools:ignore="UnusedResources">Download to watch</string>
+    <string name="wearos_delete_from_watch" tools:ignore="UnusedResources">Delete from watch</string>
+    <string name="wearos_on_watch" tools:ignore="UnusedResources">On watch</string>
 </resources>
