@@ -1,6 +1,7 @@
 package de.danoeh.antennapod.playback.service;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.media.audiofx.LoudnessEnhancer;
 import android.os.Bundle;
 import android.util.Log;
@@ -86,7 +87,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-public class Media3PlaybackService extends MediaLibraryService {
+public class Media3PlaybackService extends MediaLibraryService
+        implements SharedPreferences.OnSharedPreferenceChangeListener {
     private static final String TAG = "M3PlaybackService";
     private static final long POSITION_SAVE_INTERVAL_MS = 5000;
     private ExoPlayer exoPlayer;
@@ -108,6 +110,7 @@ public class Media3PlaybackService extends MediaLibraryService {
     @Nullable
     private LoudnessEnhancer loudnessEnhancer = null;
     private float volumeAdaptionFactor = 1.0f;
+    private boolean audioFocusAttributesInitialized = false;
 
     @UnstableApi
     @Override
@@ -121,6 +124,7 @@ public class Media3PlaybackService extends MediaLibraryService {
         setMediaNotificationProvider(notificationProvider);
 
         exoPlayer = ExoPlayerUtils.buildPlayer(this);
+        UserPreferences.registerOnSharedPreferenceChangeListener(this);
         exoPlayer.setTrackSelectionParameters(exoPlayer.getTrackSelectionParameters().buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build());
         exoPlayer.addListener(new Player.Listener() {
@@ -373,6 +377,7 @@ public class Media3PlaybackService extends MediaLibraryService {
 
         @Override
         public void onPlaybackStateChanged(int playbackState) {
+            initializeAudioFocusAttributes();
             if (playbackState == Player.STATE_BUFFERING) {
                 EventBus.getDefault().post(BufferUpdateEvent.started());
                 PlaybackServiceInterface.isPlaying = player.getPlayWhenReady(); // Immediately show as playing
@@ -409,6 +414,7 @@ public class Media3PlaybackService extends MediaLibraryService {
         public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
             PlaybackServiceInterface.isPlaying = !Util.shouldShowPlayButton(player);
             updatePlaybackPreferences();
+            initializeAudioFocusAttributes();
         }
 
         @Override
@@ -500,6 +506,7 @@ public class Media3PlaybackService extends MediaLibraryService {
             sleepTimer = null;
         }
         EventBus.getDefault().unregister(this);
+        UserPreferences.unregisterOnSharedPreferenceChangeListener(this);
         if (mediaLoaderDisposable != null) {
             mediaLoaderDisposable.dispose();
             mediaLoaderDisposable = null;
@@ -526,6 +533,31 @@ public class Media3PlaybackService extends MediaLibraryService {
             mediaSession.release();
         }
         super.onDestroy();
+    }
+
+    @Override
+    public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
+        if (UserPreferences.PREF_PAUSE_PLAYBACK_FOR_FOCUS_LOSS.equals(key)) {
+            applyAudioFocusAttributes();
+        }
+    }
+
+    private void initializeAudioFocusAttributes() {
+        if (audioFocusAttributesInitialized || exoPlayer == null
+                || exoPlayer.getPlaybackState() == Player.STATE_IDLE
+                || !exoPlayer.getPlayWhenReady()) {
+            return;
+        }
+        audioFocusAttributesInitialized = true;
+        applyAudioFocusAttributes();
+    }
+
+    private void applyAudioFocusAttributes() {
+        if (!audioFocusAttributesInitialized || exoPlayer == null) {
+            return;
+        }
+        exoPlayer.setAudioAttributes(ExoPlayerUtils.buildAudioAttributes(
+                UserPreferences.shouldPauseForFocusLoss()), true);
     }
 
     private void setupPositionObserver() {
