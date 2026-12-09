@@ -234,6 +234,18 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
+                <data
+                    android:host="antennapod.org"
+                    android:pathPrefix="/deeplink/episode"
+                    android:scheme="https" />
+            </intent-filter>
+
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
                 <data android:pathPattern="/.*\\..*/.*" />
                 <data android:host="www.subscribeonandroid.com" />
                 <data android:scheme="https" />

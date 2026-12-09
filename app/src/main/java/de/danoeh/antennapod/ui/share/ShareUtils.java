@@ -44,6 +44,25 @@ public class ShareUtils {
         shareLink(context, text);
     }
 
+    /**
+     * Creates an AntennaPod deep link that opens the shared episode preview.
+     * The feed URL is required because episode identifiers are only unique within a feed.
+     */
+    public static String getEpisodeDeepLink(FeedItem item) {
+        Uri.Builder builder = Uri.parse("https://antennapod.org/deeplink/episode").buildUpon()
+                .appendQueryParameter("url", item.getFeed().getDownloadUrl());
+        if (item.getItemIdentifier() != null) {
+            builder.appendQueryParameter("eGuid", item.getItemIdentifier());
+        }
+        if (item.getTitle() != null) {
+            builder.appendQueryParameter("eTitle", item.getTitle());
+        }
+        if (item.getPubDate() != null) {
+            builder.appendQueryParameter("eDate", Long.toString(item.getPubDate().getTime()));
+        }
+        return builder.build().toString();
+    }
+
     public static boolean hasLinkToShare(FeedItem item) {
         return item.getLinkWithFallback() != null;
     }
@@ -74,6 +93,9 @@ public class ShareUtils {
                 text += item.getLinkWithFallback();
             }
         }
+
+        text += "\n\n" + context.getResources().getString(R.string.share_dialog_episode_deeplink) + ": ";
+        text += getEpisodeDeepLink(item);
 
         if (item.getMedia() != null && item.getMedia().getDownloadUrl() != null) {
             if (!abbreviate) {
