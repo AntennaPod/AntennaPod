@@ -6,7 +6,7 @@ wear-compose = "1.6.0"
 compose = "1.7.5"
 lifecycle-runtime-compose = "2.8.7"
 glide = "4.16.0"
-okhttp = "4.12.0"
+okhttp = "5.4.0"
 espresso = "3.5.0"
 androidx-test = "1.5.0"
 
