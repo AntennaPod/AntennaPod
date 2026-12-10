@@ -469,6 +469,8 @@ public class Media3PlaybackService extends MediaLibraryService {
                     handlePlaybackEnded();
                 } else {
                     currentPlayable = null;
+                    Schedulers.io().scheduleDirect(() -> WidgetUpdater.updateWidget(Media3PlaybackService.this,
+                            new WidgetUpdater.WidgetState(PlayerStatus.STOPPED)));
                 }
             } else {
                 ensureCurrentMediaLoaded();
