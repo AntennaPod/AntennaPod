@@ -407,6 +407,11 @@ public class Media3PlaybackService extends MediaLibraryService {
             playedDurationCountedUntil = (int) newPosition.positionMs;
             if (!PlaybackServiceInterface.isPlaying) {
                 saveCurrentPosition();
+                WidgetUpdater.WidgetState widgetState = new WidgetUpdater.WidgetState(currentPlayable,
+                        PlayerStatus.PAUSED, (int) newPosition.positionMs, (int) player.getDuration(),
+                        player.getPlaybackParameters().speed);
+                Schedulers.io().scheduleDirect(() ->
+                        WidgetUpdater.updateWidget(Media3PlaybackService.this, widgetState));
             }
         }
 
