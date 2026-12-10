@@ -3,16 +3,28 @@ package de.danoeh.antennapod.playback.service;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.util.Log;
 import android.view.KeyEvent;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaButtonReceiver;
+import com.google.common.util.concurrent.MoreExecutors;
+import de.danoeh.antennapod.event.playback.PlaybackPositionEvent;
+import de.danoeh.antennapod.playback.base.PlayerStatus;
+import de.danoeh.antennapod.playback.service.internal.MediaLibrarySessionCallback;
 import de.danoeh.antennapod.storage.database.DBReader;
+import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
+import de.danoeh.antennapod.storage.preferences.UserPreferences;
+import de.danoeh.antennapod.ui.appstartintent.MediaButtonStarter;
+import de.danoeh.antennapod.ui.episodes.PlaybackSpeedUtils;
+import de.danoeh.antennapod.ui.widget.WidgetUpdater;
+import io.reactivex.rxjava3.core.Maybe;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.schedulers.Schedulers;
+import org.greenrobot.eventbus.EventBus;
 
 @OptIn(markerClass = UnstableApi.class)
 public class Media3MediaButtonReceiver extends MediaButtonReceiver {
@@ -28,6 +40,16 @@ public class Media3MediaButtonReceiver extends MediaButtonReceiver {
         }
         Log.d(TAG, "onReceive: " + KeyEvent.keyCodeToString(keyEvent.getKeyCode())
                 + ", isPlaying=" + PlaybackServiceInterface.isPlaying);
+
+        if (MediaButtonStarter.MEDIA_BUTTON_SOURCE_WIDGET.equals(
+                intent.getStringExtra(MediaButtonStarter.EXTRA_MEDIA_BUTTON_SOURCE))) {
+            if (keyEvent.getKeyCode() == KeyEvent.KEYCODE_MEDIA_NEXT) {
+                skipFromWidget(context);
+            } else {
+                seekFromWidget(context, keyEvent.getKeyCode() == KeyEvent.KEYCODE_MEDIA_REWIND);
+            }
+            return;
+        }
 
         if (PlaybackServiceInterface.isPlaying) {
             Intent serviceIntent = new Intent(intent);
@@ -56,6 +78,46 @@ public class Media3MediaButtonReceiver extends MediaButtonReceiver {
                         handleIntentAndMaybeStartTheService(context, intent);
                     }
                 }, error -> Log.e(TAG, "Unable to load media for resumption", error));
+    }
+
+    private void skipFromWidget(Context context) {
+        PendingResult pendingResult = goAsync();
+        PlaybackController.bindToMedia3Service(context.getApplicationContext(), controller ->
+                controller.sendCustomCommand(MediaLibrarySessionCallback.SESSION_COMMAND_SKIP_EPISODE, Bundle.EMPTY)
+                        .addListener(pendingResult::finish, MoreExecutors.directExecutor()));
+    }
+
+    private void seekFromWidget(Context context, boolean rewind) {
+        PendingResult pendingResult = goAsync();
+        PlaybackController.bindToMedia3Service(context.getApplicationContext(), controller -> {
+            if (controller.getCurrentMediaItem() == null) {
+                seekWithoutPlaybackService(context, rewind, pendingResult);
+                return;
+            }
+            if (rewind) {
+                controller.seekBack();
+            } else {
+                controller.seekForward();
+            }
+            pendingResult.finish();
+        });
+    }
+
+    private void seekWithoutPlaybackService(Context context, boolean rewind, PendingResult pendingResult) {
+        Maybe.fromCallable(() -> DBReader.getFeedMedia(PlaybackPreferences.getCurrentlyPlayingFeedMediaId()))
+                .subscribeOn(Schedulers.io())
+                .doFinally(pendingResult::finish)
+                .subscribe(media -> {
+                    media.setPosition(rewind
+                            ? Math.max(0, media.getPosition() - UserPreferences.getRewindSecs() * 1000)
+                            : Math.max(media.getPosition(), Math.min(media.getDuration(),
+                                    media.getPosition() + UserPreferences.getFastForwardSecs() * 1000)));
+                    DBWriter.setFeedMediaPlaybackInformation(media).get();
+                    EventBus.getDefault().post(new PlaybackPositionEvent(media.getPosition(), media.getDuration()));
+                    WidgetUpdater.updateWidget(context, new WidgetUpdater.WidgetState(media, PlayerStatus.PAUSED,
+                            media.getPosition(), media.getDuration(),
+                            PlaybackSpeedUtils.getCurrentPlaybackSpeed(media)));
+                }, error -> Log.e(TAG, "Unable to seek without playback service", error));
     }
 
     private static boolean isPlayKey(int keyCode) {
