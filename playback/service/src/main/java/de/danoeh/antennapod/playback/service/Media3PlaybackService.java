@@ -490,6 +490,12 @@ public class Media3PlaybackService extends MediaLibraryService {
         return mediaSession;
     }
 
+    @Override
+    public int onStartCommand(@Nullable Intent intent, int flags, int startId) {
+        super.onStartCommand(intent, flags, startId);
+        return isCasting() ? START_STICKY : START_NOT_STICKY;
+    }
+
     @UnstableApi
     @Override
     public void onDestroy() {
