@@ -26,6 +26,7 @@ import androidx.media3.session.SessionCommand;
 import androidx.media3.session.SessionResult;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
+import com.google.common.util.concurrent.SettableFuture;
 
 import de.danoeh.antennapod.event.MessageEvent;
 import de.danoeh.antennapod.event.FeedItemEvent;
@@ -89,6 +90,7 @@ import java.util.concurrent.TimeUnit;
 public class Media3PlaybackService extends MediaLibraryService {
     private static final String TAG = "M3PlaybackService";
     private static final long POSITION_SAVE_INTERVAL_MS = 5000;
+    private static final long KEEP_BOUND_AFTER_SKIP_MS = 3000;
     private ExoPlayer exoPlayer;
     private Player player;
     private MediaLibrarySession mediaSession;
@@ -343,6 +345,9 @@ public class Media3PlaybackService extends MediaLibraryService {
             } else if (customCommand.customAction.equals(SESSION_COMMAND_EXTEND_SLEEP_TIMER.customAction)) {
                 extendSleepTimer(MediaLibrarySessionCallback.getLong(args, 0));
                 return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
+            } else if (customCommand.customAction.equals(SESSION_COMMAND_SKIP_EPISODE.customAction)
+                    && player.getCurrentMediaItem() == null) {
+                return skipWithoutLoadedMedia();
             }
             return super.onCustomCommand(session, controller, customCommand, args);
         }
@@ -402,6 +407,11 @@ public class Media3PlaybackService extends MediaLibraryService {
             playedDurationCountedUntil = (int) newPosition.positionMs;
             if (!PlaybackServiceInterface.isPlaying) {
                 saveCurrentPosition();
+                WidgetUpdater.WidgetState widgetState = new WidgetUpdater.WidgetState(currentPlayable,
+                        PlayerStatus.PAUSED, (int) newPosition.positionMs, (int) player.getDuration(),
+                        player.getPlaybackParameters().speed);
+                Schedulers.io().scheduleDirect(() ->
+                        WidgetUpdater.updateWidget(Media3PlaybackService.this, widgetState));
             }
         }
 
@@ -896,6 +906,19 @@ public class Media3PlaybackService extends MediaLibraryService {
             }
         }
         startNextInQueue(media, false, true);
+    }
+
+    @UnstableApi
+    private ListenableFuture<SessionResult> skipWithoutLoadedMedia() {
+        SettableFuture<SessionResult> future = SettableFuture.create();
+        Maybe.fromCallable(() -> DBReader.getFeedMedia(PlaybackPreferences.getCurrentlyPlayingFeedMediaId()))
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .doOnSuccess(media -> startNextInQueue(media, true, false))
+                .delay(KEEP_BOUND_AFTER_SKIP_MS, TimeUnit.MILLISECONDS)
+                .doFinally(() -> future.set(new SessionResult(SessionResult.RESULT_SUCCESS)))
+                .subscribe(media -> { }, error -> Log.e(TAG, "Failed to skip without loaded media", error));
+        return future;
     }
 
     private boolean isCasting() {
