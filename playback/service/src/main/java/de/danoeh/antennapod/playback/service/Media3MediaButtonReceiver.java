@@ -10,6 +10,9 @@ import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaButtonReceiver;
+import androidx.media3.session.MediaController;
+import com.google.common.util.concurrent.Futures;
+import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 import de.danoeh.antennapod.event.playback.PlaybackPositionEvent;
 import de.danoeh.antennapod.playback.base.PlayerStatus;
@@ -82,14 +85,14 @@ public class Media3MediaButtonReceiver extends MediaButtonReceiver {
 
     private void skipFromWidget(Context context) {
         PendingResult pendingResult = goAsync();
-        PlaybackController.bindToMedia3Service(context.getApplicationContext(), controller ->
+        finishOnFailure(PlaybackController.bindToMedia3Service(context.getApplicationContext(), controller ->
                 controller.sendCustomCommand(MediaLibrarySessionCallback.SESSION_COMMAND_SKIP_EPISODE, Bundle.EMPTY)
-                        .addListener(pendingResult::finish, MoreExecutors.directExecutor()));
+                        .addListener(pendingResult::finish, MoreExecutors.directExecutor())), pendingResult);
     }
 
     private void seekFromWidget(Context context, boolean rewind) {
         PendingResult pendingResult = goAsync();
-        PlaybackController.bindToMedia3Service(context.getApplicationContext(), controller -> {
+        finishOnFailure(PlaybackController.bindToMedia3Service(context.getApplicationContext(), controller -> {
             if (controller.getCurrentMediaItem() == null) {
                 seekWithoutPlaybackService(context, rewind, pendingResult);
                 return;
@@ -100,7 +103,15 @@ public class Media3MediaButtonReceiver extends MediaButtonReceiver {
                 controller.seekForward();
             }
             pendingResult.finish();
-        });
+        }), pendingResult);
+    }
+
+    private static void finishOnFailure(ListenableFuture<MediaController> controllerFuture,
+                                        PendingResult pendingResult) {
+        Futures.catching(controllerFuture, Throwable.class, error -> {
+            pendingResult.finish();
+            return null;
+        }, MoreExecutors.directExecutor());
     }
 
     private void seekWithoutPlaybackService(Context context, boolean rewind, PendingResult pendingResult) {
