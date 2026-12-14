@@ -1,19 +1,21 @@
 package de.danoeh.antennapod.ui.screen.playback.audio;
 
+import android.content.res.Configuration;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.cardview.widget.CardView;
+import androidx.appcompat.widget.TooltipCompat;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 import androidx.media3.session.MediaController;
@@ -22,6 +24,8 @@ import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.slider.Slider;
 
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.playback.service.PlaybackController;
@@ -36,7 +40,6 @@ import de.danoeh.antennapod.ui.chapters.ChapterUtils;
 import de.danoeh.antennapod.ui.episodes.PlaybackSpeedUtils;
 import de.danoeh.antennapod.ui.episodes.TimeSpeedConverter;
 import de.danoeh.antennapod.ui.screen.playback.MediaPlayerErrorDialog;
-import de.danoeh.antennapod.ui.screen.playback.PlayButton;
 import de.danoeh.antennapod.ui.screen.playback.SleepTimerDialog;
 import de.danoeh.antennapod.ui.screen.playback.TranscriptDialogFragment;
 import de.danoeh.antennapod.ui.screen.playback.VariableSpeedDialog;
@@ -77,7 +80,7 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
  * Shows the audio player.
  */
 public class AudioPlayerFragment extends Fragment implements
-        ChapterSeekBar.OnSeekBarChangeListener, MaterialToolbar.OnMenuItemClickListener {
+        Slider.OnChangeListener, Slider.OnSliderTouchListener, MaterialToolbar.OnMenuItemClickListener {
     public static final String TAG = "AudioPlayerFragment";
     public static final int POS_COVER = 0;
     public static final int POS_DESCRIPTION = 1;
@@ -88,21 +91,21 @@ public class AudioPlayerFragment extends Fragment implements
     private TextView txtvPosition;
     private TextView txtvLength;
     private ChapterSeekBar sbPosition;
-    private ImageButton butRev;
+    private View butRev;
     private TextView txtvRev;
-    private PlayButton butPlay;
-    private ImageButton butFF;
+    private AudioPlayButton butPlay;
+    private View butFF;
     private TextView txtvFF;
-    private ImageButton butSkip;
+    private View butSkip;
     private MaterialToolbar toolbar;
     private ProgressBar progressIndicator;
-    private CardView cardViewSeek;
+    private View cardViewSeek;
     private TextView txtvSeek;
 
     private FeedMedia currentMedia;
     private Disposable disposable;
     private boolean showTimeLeft;
-    private boolean seekedToChapterStart = false;
+    private FeedMedia seekingMedia;
     private int currentChapterIndex = -1;
 
     @Override
@@ -124,7 +127,7 @@ public class AudioPlayerFragment extends Fragment implements
                 .replace(R.id.playerFragment, externalPlayerFragment, ExternalPlayerFragment.TAG)
                 .commit();
 
-        txtvPlaybackSpeed = root.findViewById(R.id.txtvPlaybackSpeed);
+        txtvPlaybackSpeed = root.findViewById(R.id.butPlaybackSpeed);
         sbPosition = root.findViewById(R.id.sbPosition);
         txtvPosition = root.findViewById(R.id.txtvPosition);
         txtvLength = root.findViewById(R.id.txtvLength);
@@ -140,17 +143,26 @@ public class AudioPlayerFragment extends Fragment implements
 
         setupLengthTextView();
         setupControlButtons();
-        final ImageButton butPlaybackSpeed = root.findViewById(R.id.butPlaybackSpeed);
-        butPlaybackSpeed.setOnClickListener(v -> new VariableSpeedDialog().show(getChildFragmentManager(), null));
-        sbPosition.setOnSeekBarChangeListener(this);
+        txtvPlaybackSpeed.setOnClickListener(v -> new VariableSpeedDialog().show(getChildFragmentManager(), null));
+        sbPosition.addOnChangeListener(this);
+        sbPosition.addOnSliderTouchListener(this);
+        sbPosition.setLabelFormatter(this::getSeekText);
+        configureControls(root, getResources().getConfiguration());
 
         pager = root.findViewById(R.id.pager);
+        MaterialButton notes = root.findViewById(R.id.openDescription);
+        notes.setOnClickListener(v -> scrollToPage(
+                pager.getCurrentItem() == POS_COVER ? POS_DESCRIPTION : POS_COVER, true));
         pager.setAdapter(new AudioPlayerPagerAdapter(this));
         //noinspection WrongConstant
         pager.setOffscreenPageLimit(NUM_CONTENT_FRAGMENTS);
         pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
             public void onPageSelected(int position) {
+                notes.setText(position == POS_COVER ? R.string.shownotes_label : R.string.episode);
+                notes.setIconResource(position == POS_COVER ? R.drawable.ic_player_notes : R.drawable.ic_arrow_down);
+                TooltipCompat.setTooltipText(notes, position == POS_COVER
+                        ? getString(R.string.shownotes_contentdescription) : null);
                 pager.post(() -> {
                     if (getActivity() != null) {
                         // By the time this is posted, the activity might be closed again.
@@ -161,6 +173,35 @@ public class AudioPlayerFragment extends Fragment implements
         });
 
         return root;
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration config) {
+        super.onConfigurationChanged(config);
+        if (getView() != null) {
+            configureControls(getView(), config);
+        }
+    }
+
+    private void configureControls(View root, Configuration config) {
+        LinearLayout controls = root.findViewById(R.id.playtime_layout);
+        boolean sideBySide = config.orientation == Configuration.ORIENTATION_LANDSCAPE;
+        boolean compact = config.screenHeightDp < 740;
+        toolbar.setMinimumHeight(getResources().getDimensionPixelSize(compact
+                ? R.dimen.audioplayer_playercontrols_length : R.dimen.audioplayer_playercontrols_length_big));
+        controls.setOrientation(sideBySide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        int spacing = getResources().getDimensionPixelSize(R.dimen.audioplayer_playercontrols_margin);
+        controls.setPadding(0, 0, 0, compact ? spacing / 2 : spacing * 2);
+        int inset = compact ? spacing / 2 : 0;
+        root.findViewById(R.id.playContainer).setPadding(inset, inset, inset, inset);
+        ViewGroup.MarginLayoutParams notes = (ViewGroup.MarginLayoutParams)
+                root.findViewById(R.id.openDescription).getLayoutParams();
+        notes.topMargin = compact ? 0 : spacing;
+        for (int i = 0; i < controls.getChildCount(); i++) {
+            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) controls.getChildAt(i).getLayoutParams();
+            params.width = sideBySide ? 0 : ViewGroup.LayoutParams.MATCH_PARENT;
+            params.weight = sideBySide ? 1 : 0;
+        }
     }
 
     private void setChapterDividers() {
@@ -223,7 +264,7 @@ public class AudioPlayerFragment extends Fragment implements
         butFF.setOnLongClickListener(v -> {
             SkipPreferenceDialog.showSkipPreference(getContext(),
                     SkipPreferenceDialog.SkipDirection.SKIP_FORWARD, txtvFF);
-            return false;
+            return true;
         });
         butSkip.setOnClickListener(v -> {
             PlaybackController.bindToMedia3Service(getContext(), MediaController::seekToNextMediaItem);
@@ -267,8 +308,9 @@ public class AudioPlayerFragment extends Fragment implements
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void updatePlaybackSpeedButton(SpeedChangedEvent event) {
-        String speedStr = new DecimalFormat("0.00").format(event.getNewSpeed());
-        txtvPlaybackSpeed.setText(speedStr);
+        String speed = new DecimalFormat("0.##").format(event.getNewSpeed());
+        txtvPlaybackSpeed.setText(getString(R.string.playback_speed_multiplier, speed));
+        ViewCompat.setStateDescription(txtvPlaybackSpeed, txtvPlaybackSpeed.getText());
     }
 
     private void loadMediaInfo() {
@@ -312,7 +354,7 @@ public class AudioPlayerFragment extends Fragment implements
         setupOptionsMenu();
         boolean isPlaying = PlaybackServiceInterface.isPlaying
                 && PlaybackPreferences.getCurrentPlayerStatus() == PlaybackPreferences.PLAYER_STATUS_PLAYING;
-        butPlay.setIsShowPlay(!isPlaying);
+        butPlay.setPlaying(isPlaying);
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
@@ -343,6 +385,9 @@ public class AudioPlayerFragment extends Fragment implements
     @Override
     public void onStop() {
         super.onStop();
+        seekingMedia = null;
+        cardViewSeek.animate().cancel();
+        cardViewSeek.setAlpha(0);
         progressIndicator.setVisibility(View.GONE);
         EventBus.getDefault().unregister(this);
         if (disposable != null) {
@@ -366,16 +411,30 @@ public class AudioPlayerFragment extends Fragment implements
             return;
         }
 
+        if (seekingMedia == null) {
+            sbPosition.setPlaybackPosition(event.getPosition(), event.getDuration());
+        }
+        if (currentMedia != null) {
+            currentChapterIndex = Chapter.getAfterPosition(currentMedia.getChapters(), event.getPosition());
+            if (event.getPosition() >= 0) {
+                currentMedia.setPosition(event.getPosition());
+            }
+            if (event.getDuration() > 0 && currentMedia.getDuration() != event.getDuration()) {
+                currentMedia.setDuration(event.getDuration());
+                setChapterDividers();
+            }
+        }
         float playbackSpeed = currentMedia != null ? PlaybackSpeedUtils.getCurrentPlaybackSpeed(currentMedia) : 1.0f;
         TimeSpeedConverter converter = new TimeSpeedConverter(playbackSpeed);
         int convertedPosition = converter.convert(event.getPosition());
         int convertedDuration = converter.convert(event.getDuration());
         int remainingTime = converter.convert(Math.max(event.getDuration() - event.getPosition(), 0));
-        if (currentMedia != null) {
-            currentChapterIndex = Chapter.getAfterPosition(currentMedia.getChapters(), convertedPosition);
-        }
         Log.d(TAG, "currentPosition " + Converter.getDurationStringLong(convertedPosition));
         if (convertedPosition == FeedMedia.INVALID_TIME || convertedDuration == FeedMedia.INVALID_TIME) {
+            txtvPosition.setText(R.string.position_default_label);
+            txtvLength.setText(R.string.position_default_label);
+            txtvPosition.setContentDescription(null);
+            txtvLength.setContentDescription(null);
             Log.w(TAG, "Could not react to position observer update because of invalid time");
             return;
         }
@@ -392,11 +451,6 @@ public class AudioPlayerFragment extends Fragment implements
                     Converter.getDurationStringLocalized(getContext(), convertedDuration)));
             txtvLength.setText(Converter.getDurationStringLong(convertedDuration));
         }
-
-        if (!sbPosition.isPressed()) {
-            float progress = ((float) event.getPosition()) / event.getDuration();
-            sbPosition.setProgress((int) (progress * sbPosition.getMax()));
-        }
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
@@ -404,40 +458,38 @@ public class AudioPlayerFragment extends Fragment implements
         MediaPlayerErrorDialog.show(getActivity(), event);
     }
 
-    @Override
-    public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-        if (currentMedia == null || txtvLength == null) {
-            return;
+    private String getSeekText(float value) {
+        if (currentMedia == null) {
+            return "";
         }
+        int position = sbPosition.getPosition(value, currentMedia.getDuration());
+        int chapter = Chapter.getAfterPosition(currentMedia.getChapters(), position);
+        TimeSpeedConverter converter = new TimeSpeedConverter(PlaybackSpeedUtils.getCurrentPlaybackSpeed(currentMedia));
+        String title = chapter < 0 ? null : currentMedia.getChapters().get(chapter).getTitle();
+        return formatSeekText(title, converter.convert(position));
+    }
 
+    static String formatSeekText(String title, int position) {
+        String time = Converter.getDurationStringLong(position);
+        return TextUtils.isEmpty(title) ? time : title + "\n" + time;
+    }
+
+    @Override
+    public void onValueChange(@NonNull Slider slider, float value, boolean fromUser) {
         if (fromUser) {
-            float prog = progress / ((float) seekBar.getMax());
-            float playbackSpeed = PlaybackSpeedUtils.getCurrentPlaybackSpeed(currentMedia);
-            TimeSpeedConverter converter = new TimeSpeedConverter(playbackSpeed);
-            int duration = currentMedia.getDuration();
-            int position = converter.convert((int) (prog * duration));
-            int newChapterIndex = Chapter.getAfterPosition(currentMedia.getChapters(), position);
-            if (newChapterIndex > -1) {
-                if (!sbPosition.isPressed() && currentChapterIndex != newChapterIndex) {
-                    currentChapterIndex = newChapterIndex;
-                    position = (int) currentMedia.getChapters().get(currentChapterIndex).getStart();
-                    seekedToChapterStart = true;
-                    final int positionFinal = position;
-                    PlaybackController.bindToMedia3Service(getContext(), controller ->
-                            controller.seekTo(positionFinal));
-                    sbPosition.highlightCurrentChapter();
-                }
-                txtvSeek.setText(currentMedia.getChapters().get(newChapterIndex).getTitle()
-                                + "\n" + Converter.getDurationStringLong(position));
+            if (seekingMedia != null) {
+                txtvSeek.setText(getSeekText(value));
             } else {
-                txtvSeek.setText(Converter.getDurationStringLong(position));
+                seekToValue(currentMedia, value, false);
             }
         }
     }
 
     @Override
-    public void onStartTrackingTouch(SeekBar seekBar) {
+    public void onStartTrackingTouch(@NonNull Slider slider) {
         // interrupt position Observer, restart later
+        seekingMedia = currentMedia;
+        txtvSeek.setText(getSeekText(slider.getValue()));
         cardViewSeek.setScaleX(.8f);
         cardViewSeek.setScaleY(.8f);
         cardViewSeek.animate()
@@ -448,20 +500,14 @@ public class AudioPlayerFragment extends Fragment implements
     }
 
     @Override
-    public void onStopTrackingTouch(SeekBar seekBar) {
-        if (seekedToChapterStart) {
-            seekedToChapterStart = false;
-        } else if (currentMedia != null) {
-            final float prog = seekBar.getProgress() / ((float) seekBar.getMax());
-            final FeedMedia media = currentMedia;
-            PlaybackController.bindToMedia3Service(getContext(), controller -> {
-                if (controller.getCurrentMediaItem() != null) {
-                    controller.seekTo((long) (controller.getDuration() * prog));
-                } else {
-                    seekWithoutPlaybackService(media, (int) (media.getDuration() * prog));
-                }
-            });
+    public void onStopTrackingTouch(@NonNull Slider slider) {
+        if (!sbPosition.isCancelled()) {
+            seekToValue(seekingMedia, slider.getValue(), sbPosition.isTap());
         }
+        if (currentMedia != null && (seekingMedia == null || currentMedia.getId() != seekingMedia.getId())) {
+            sbPosition.setPlaybackPosition(currentMedia.getPosition(), currentMedia.getDuration());
+        }
+        seekingMedia = null;
         cardViewSeek.setScaleX(1f);
         cardViewSeek.setScaleY(1f);
         cardViewSeek.animate()
@@ -469,6 +515,41 @@ public class AudioPlayerFragment extends Fragment implements
                 .alpha(0f).scaleX(.8f).scaleY(.8f)
                 .setDuration(200)
                 .start();
+    }
+
+    static int resolveSeekPosition(FeedMedia media, FeedMedia requested, int position, int currentChapter,
+                                    boolean snapToChapter) {
+        if (media == null || requested == null || media.getId() != requested.getId() || media.getDuration() <= 0) {
+            return FeedMedia.INVALID_TIME;
+        }
+        int chapter = Chapter.getAfterPosition(media.getChapters(), position);
+        if (snapToChapter && chapter >= 0 && chapter != currentChapter) {
+            return (int) Math.max(0, media.getChapters().get(chapter).getStart());
+        }
+        return position;
+    }
+
+    private void seekToValue(FeedMedia requested, float value, boolean snapToChapter) {
+        FeedMedia media = currentMedia;
+        if (media == null) {
+            return;
+        }
+        int position = sbPosition.getPosition(value, media.getDuration());
+        int target = resolveSeekPosition(media, requested, position, currentChapterIndex, snapToChapter);
+        if (target == FeedMedia.INVALID_TIME) {
+            return;
+        }
+        if (target != position) {
+            sbPosition.setPlaybackPosition(target, media.getDuration());
+            sbPosition.highlightCurrentChapter();
+        }
+        PlaybackController.bindToMedia3Service(getContext(), controller -> {
+            if (controller.getCurrentMediaItem() == null) {
+                seekWithoutPlaybackService(media, target);
+            } else if (String.valueOf(media.getId()).equals(controller.getCurrentMediaItem().mediaId)) {
+                controller.seekTo(target);
+            }
+        });
     }
 
     private void seekWithoutPlaybackService(FeedMedia media, int position) {
