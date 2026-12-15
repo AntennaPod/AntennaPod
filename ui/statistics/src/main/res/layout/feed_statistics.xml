@@ -4,9 +4,11 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/bg_feed_statistics_group"
     android:orientation="vertical">
 
     <LinearLayout
+        android:id="@+id/firstRowContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal">
@@ -48,6 +50,7 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/scheduleRowContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal">

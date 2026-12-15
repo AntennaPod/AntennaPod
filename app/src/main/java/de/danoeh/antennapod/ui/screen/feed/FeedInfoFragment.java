@@ -2,7 +2,6 @@ package de.danoeh.antennapod.ui.screen.feed;
 
 import android.content.Intent;
 import android.content.res.Configuration;
-import android.graphics.LightingColorFilter;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -31,7 +30,6 @@ import de.danoeh.antennapod.ui.share.ShareUtils;
 import de.danoeh.antennapod.ui.cleaner.HtmlToPlainText;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedFunding;
-import de.danoeh.antennapod.ui.glide.FastBlurTransformation;
 import de.danoeh.antennapod.ui.statistics.StatisticsFragment;
 import de.danoeh.antennapod.ui.statistics.feed.FeedStatisticsDialogFragment;
 import de.danoeh.antennapod.ui.statistics.feed.FeedStatisticsFragment;
@@ -79,35 +77,21 @@ public class FeedInfoFragment extends Fragment implements MaterialToolbar.OnMenu
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        viewBinding = FeedinfoBinding.inflate(inflater);
-        viewBinding.toolbar.setTitle("");
+        viewBinding = FeedinfoBinding.inflate(inflater, container, false);
         viewBinding.toolbar.inflateMenu(R.menu.feedinfo);
         viewBinding.toolbar.setNavigationOnClickListener(v -> getParentFragmentManager().popBackStack());
         viewBinding.toolbar.setOnMenuItemClickListener(this);
         refreshToolbarState();
 
-        ToolbarIconTintManager iconTintManager =
-                new ToolbarIconTintManager(viewBinding.toolbar, viewBinding.collapsingToolbar);
-        viewBinding.appBar.addOnOffsetChangedListener(iconTintManager);
-
-        viewBinding.header.butShowInfo.setVisibility(View.INVISIBLE);
-        viewBinding.header.butShowSettings.setVisibility(View.INVISIBLE);
-        viewBinding.header.butFilter.setVisibility(View.INVISIBLE);
-        // https://github.com/bumptech/glide/issues/529
-        viewBinding.imgvBackground.setColorFilter(new LightingColorFilter(0xff828282, 0x000000));
-        viewBinding.urlLabel.setOnClickListener(copyUrlToClipboard);
-
-        long feedId = getArguments().getLong(EXTRA_FEED_ID);
-        getParentFragmentManager().beginTransaction().replace(R.id.statisticsFragmentContainer,
-                        FeedStatisticsFragment.newInstance(feedId, false), "feed_statistics_fragment")
-                .commitAllowingStateLoss();
-        viewBinding.statisticsFragmentContainer.setOnClickListener(v ->
-                FeedStatisticsDialogFragment.newInstance(feedId, feed.getTitle())
-                        .show(getChildFragmentManager().beginTransaction(), "FeedStatistics"));
-
-        viewBinding.statisticsButton.setOnClickListener(view -> {
-            ((MainActivity) getActivity()).loadChildFragment(new StatisticsFragment());
-        });
+        viewBinding.header.getRoot().setPadding(0, 0, 0, 0);
+        viewBinding.header.episodeCount.setVisibility(View.GONE);
+        viewBinding.header.butShowInfo.setVisibility(View.GONE);
+        viewBinding.header.butShowSettings.setVisibility(View.GONE);
+        viewBinding.header.butFilter.setVisibility(View.GONE);
+        viewBinding.header.buttonContainer.setVisibility(View.GONE);
+        viewBinding.statisticsFragmentContainer.setClipToOutline(true);
+        viewBinding.urlContainer.setClipToOutline(true);
+        viewBinding.urlContainer.setOnClickListener(copyUrlToClipboard);
         viewBinding.header.txtvTitle.setOnLongClickListener(v -> {
             ClipboardUtils.copyText(viewBinding.header.txtvTitle);
             return true;
@@ -145,8 +129,6 @@ public class FeedInfoFragment extends Fragment implements MaterialToolbar.OnMenu
             return;
         }
         int horizontalSpacing = (int) getResources().getDimension(R.dimen.additional_horizontal_spacing);
-        viewBinding.header.getRoot().setPadding(horizontalSpacing, viewBinding.header.getRoot().getPaddingTop(),
-                horizontalSpacing, viewBinding.header.getRoot().getPaddingBottom());
         viewBinding.infoContainer.setPadding(horizontalSpacing, viewBinding.infoContainer.getPaddingTop(),
                 horizontalSpacing, viewBinding.infoContainer.getPaddingBottom());
     }
@@ -155,6 +137,7 @@ public class FeedInfoFragment extends Fragment implements MaterialToolbar.OnMenu
         Log.d(TAG, "Language is " + feed.getLanguage());
         Log.d(TAG, "Author is " + feed.getAuthor());
         Log.d(TAG, "URL is " + feed.getDownloadUrl());
+        // https://github.com/bumptech/glide/issues/529
         Glide.with(this)
                 .load(feed.getImageUrl())
                 .apply(new RequestOptions()
@@ -163,14 +146,6 @@ public class FeedInfoFragment extends Fragment implements MaterialToolbar.OnMenu
                         .fitCenter()
                         .dontAnimate())
                 .into(viewBinding.header.imgvCover);
-        Glide.with(this)
-                .load(feed.getImageUrl())
-                .apply(new RequestOptions()
-                        .placeholder(R.color.image_readability_tint)
-                        .error(R.color.image_readability_tint)
-                        .transform(new FastBlurTransformation())
-                        .dontAnimate())
-                .into(viewBinding.imgvBackground);
 
         viewBinding.header.txtvTitle.setText(feed.getTitle());
         viewBinding.header.txtvTitle.setMaxLines(6);
@@ -178,13 +153,14 @@ public class FeedInfoFragment extends Fragment implements MaterialToolbar.OnMenu
         String description = HtmlToPlainText.getPlainText(feed.getDescription());
 
         viewBinding.descriptionLabel.setText(description);
-
-        if (!TextUtils.isEmpty(feed.getAuthor())) {
-            viewBinding.header.txtvAuthor.setText(feed.getAuthor());
-        }
+        int descriptionVisibility = StringUtils.isBlank(description) ? View.GONE : View.VISIBLE;
+        viewBinding.descriptionLabel.setVisibility(descriptionVisibility);
+        viewBinding.descriptionHeadingLabel.setVisibility(descriptionVisibility);
+        viewBinding.header.txtvAuthor.setText(feed.getAuthor());
+        viewBinding.header.txtvAuthor.setVisibility(StringUtils.isBlank(feed.getAuthor()) ? View.GONE : View.VISIBLE);
 
         viewBinding.urlLabel.setText(feed.getDownloadUrl());
-        viewBinding.urlLabel.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_paperclip, 0);
+        viewBinding.urlContainer.setVisibility(StringUtils.isBlank(feed.getDownloadUrl()) ? View.GONE : View.VISIBLE);
 
         if (feed.getPaymentLinks() == null || feed.getPaymentLinks().size() == 0) {
             viewBinding.supportHeadingLabel.setVisibility(View.GONE);
@@ -223,6 +199,7 @@ public class FeedInfoFragment extends Fragment implements MaterialToolbar.OnMenu
             viewBinding.statisticsFragmentContainer.setVisibility(View.GONE);
             viewBinding.supportHeadingLabel.setVisibility(View.GONE);
             viewBinding.supportUrl.setVisibility(View.GONE);
+            viewBinding.header.buttonContainer.setVisibility(View.VISIBLE);
             viewBinding.header.butSubscribe.setVisibility(View.VISIBLE);
             viewBinding.header.butSubscribe.setOnClickListener(view -> {
                 DBWriter.setFeedState(getContext(), feed, Feed.STATE_SUBSCRIBED);
@@ -234,15 +211,20 @@ public class FeedInfoFragment extends Fragment implements MaterialToolbar.OnMenu
             });
         } else {
             long feedId = getArguments().getLong(EXTRA_FEED_ID);
-            getParentFragmentManager().beginTransaction().replace(R.id.statisticsFragmentContainer,
-                            FeedStatisticsFragment.newInstance(feedId, false), "feed_statistics_fragment")
-                    .commitAllowingStateLoss();
-
+            if (getChildFragmentManager().findFragmentById(R.id.statisticsFragmentContainer) == null) {
+                getChildFragmentManager().beginTransaction().replace(R.id.statisticsFragmentContainer,
+                                FeedStatisticsFragment.newInstance(feedId, false), "feed_statistics_fragment")
+                        .commitAllowingStateLoss();
+            }
+            viewBinding.statisticsFragmentContainer.setOnClickListener(v ->
+                    FeedStatisticsDialogFragment.newInstance(feedId, feed.getTitle())
+                            .show(getChildFragmentManager().beginTransaction(), "FeedStatistics"));
             viewBinding.statisticsButton.setOnClickListener(view -> {
                 ((MainActivity) getActivity()).loadChildFragment(new StatisticsFragment());
             });
         }
 
+        viewBinding.infoContainer.setVisibility(View.VISIBLE);
         refreshToolbarState();
     }
 

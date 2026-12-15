@@ -1,11 +1,13 @@
 package de.danoeh.antennapod.ui.statistics.feed;
 
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.text.format.Formatter;
 import android.util.Pair;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -54,19 +56,30 @@ public class FeedStatisticsFragment extends Fragment {
                              @Nullable Bundle savedInstanceState) {
         feedId = getArguments().getLong(EXTRA_FEED_ID);
         viewBinding = FeedStatisticsBinding.inflate(inflater);
+        viewBinding.getRoot().setClipToOutline(true);
+        float minColumnWidth = 6 * viewBinding.playbackTime.mainLabel.getTextSize();
+        viewBinding.getRoot().addOnLayoutChangeListener((view, left, top, right, bottom, l, t, r, b) -> {
+            int width = right - left;
+            int orientation = width < 3 * minColumnWidth ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL;
+            viewBinding.firstRowContainer.setOrientation(orientation);
+            viewBinding.secondRowContainer.setOrientation(orientation);
+            viewBinding.scheduleRowContainer.setOrientation(width < 2 * minColumnWidth
+                    ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        });
         loadStatistics();
 
         if (getArguments().getBoolean(EXTRA_DETAILED)) {
             viewBinding.secondRowContainer.setVisibility(View.VISIBLE);
-            int color = ThemeUtils.getColorFromAttr(getContext(), R.attr.colorSurfaceContainerHighest);
-            viewBinding.playbackTime.getRoot().setBackgroundColor(color);
-            viewBinding.episodesStarted.getRoot().setBackgroundColor(color);
-            viewBinding.spaceDownloaded.getRoot().setBackgroundColor(color);
-            viewBinding.episodesTotal.getRoot().setBackgroundColor(color);
-            viewBinding.durationTotal.getRoot().setBackgroundColor(color);
-            viewBinding.episodesDownloaded.getRoot().setBackgroundColor(color);
-            viewBinding.expectedNextEpisode.getRoot().setBackgroundColor(color);
-            viewBinding.episodeSchedule.getRoot().setBackgroundColor(color);
+            ColorStateList color = ColorStateList.valueOf(
+                    ThemeUtils.getColorFromAttr(getContext(), R.attr.colorSurfaceContainerHighest));
+            viewBinding.playbackTime.getRoot().setBackgroundTintList(color);
+            viewBinding.episodesStarted.getRoot().setBackgroundTintList(color);
+            viewBinding.spaceDownloaded.getRoot().setBackgroundTintList(color);
+            viewBinding.episodesTotal.getRoot().setBackgroundTintList(color);
+            viewBinding.durationTotal.getRoot().setBackgroundTintList(color);
+            viewBinding.episodesDownloaded.getRoot().setBackgroundTintList(color);
+            viewBinding.expectedNextEpisode.getRoot().setBackgroundTintList(color);
+            viewBinding.episodeSchedule.getRoot().setBackgroundTintList(color);
         }
         return viewBinding.getRoot();
     }
