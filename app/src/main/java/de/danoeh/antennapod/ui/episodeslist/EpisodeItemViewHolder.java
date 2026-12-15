@@ -31,6 +31,7 @@ import de.danoeh.antennapod.ui.common.Converter;
 import de.danoeh.antennapod.net.common.NetworkUtils;
 import de.danoeh.antennapod.ui.common.CircularProgressBar;
 import de.danoeh.antennapod.ui.episodes.ImageResourceUtils;
+import de.danoeh.antennapod.ui.swipeactions.GroupedSwipeDecoration;
 
 /**
  * Holds the view which shows FeedItems.
@@ -58,6 +59,7 @@ public class EpisodeItemViewHolder extends RecyclerView.ViewHolder {
     private final TextView separatorIcons;
     private final View leftPadding;
     public final CardView coverHolder;
+    public GroupedSwipeDecoration swipeDecoration;
 
     private final Activity activity;
     private FeedItem item;

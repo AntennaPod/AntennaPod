@@ -68,6 +68,7 @@ import de.danoeh.antennapod.ui.screen.download.DownloadLogFragment;
 import de.danoeh.antennapod.ui.screen.episode.ItemPagerFragment;
 import de.danoeh.antennapod.ui.screen.feed.preferences.FeedSettingsFragment;
 import de.danoeh.antennapod.ui.screen.subscriptions.FeedMenuHandler;
+import de.danoeh.antennapod.ui.swipeactions.GroupedSwipeDecoration;
 import de.danoeh.antennapod.ui.swipeactions.SwipeActions;
 import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Maybe;
@@ -758,7 +759,7 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
         }
     }
 
-    static void setEpisodeBackground(View row, int position, int count) {
+    static float[] setEpisodeBackground(View row, int position, int count) {
         row.setBackgroundResource(R.drawable.bg_feed_episode);
         InsetDrawable background = (InsetDrawable) row.getBackground().mutate();
         RippleDrawable ripple = (RippleDrawable) background.getDrawable();
@@ -767,7 +768,9 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
         float inner = row.getResources().getDimension(R.dimen.feed_episode_inner_radius);
         float top = position == 0 ? outer : inner;
         float bottom = position == count - 1 ? outer : inner;
-        shape.setCornerRadii(new float[] {top, top, top, top, bottom, bottom, bottom, bottom});
+        float[] corners = {top, top, top, top, bottom, bottom, bottom, bottom};
+        shape.setCornerRadii(corners);
+        return corners;
     }
 
     private class FeedItemListAdapter extends EpisodeItemListAdapter {
@@ -780,7 +783,11 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
             holder.coverHolder.setVisibility(View.GONE); // Load it ourselves
             holder.coverHolder.setRadius(getResources().getDimension(R.dimen.feed_episode_corner_radius));
             holder.container.setBackground(null);
-            setEpisodeBackground(holder.itemView, pos, getItemCount());
+            if (holder.swipeDecoration == null) {
+                holder.swipeDecoration = new GroupedSwipeDecoration();
+            }
+            float[] corners = setEpisodeBackground(holder.itemView, pos, getItemCount());
+            holder.swipeDecoration.setCornerRadii(corners);
             holder.secondaryActionButton.setBackgroundResource(R.drawable.bg_feed_action);
         }
 
