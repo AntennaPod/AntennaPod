@@ -21,18 +21,19 @@ import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.ui.common.ThemeUtils;
 
 public class AudioPlayButton extends AppCompatImageButton {
+    private static final float PAUSE_SHAPE_PROGRESS = 0.7f;
     private static final PathDataNode[] PLAY = PathParser.createNodesFromPathData(
             "M8,6 L12,8.4 L12,15.6 L8,18 Z M12,8.4 L18,12 L18,12 L12,15.6 Z");
     private static final PathDataNode[] PAUSE = PathParser.createNodesFromPathData(
-            "M7,6 L9,6 L9,18 L7,18 Z M15,6 L17,6 L17,18 L15,18 Z");
+            "M7,6.5 L9.5,6.5 L9.5,17.5 L7,17.5 Z M14.5,6.5 L17,6.5 L17,17.5 L14.5,17.5 Z");
     private final ValueAnimator animation = ValueAnimator.ofFloat(0, 1);
 
     public AudioPlayButton(Context context, AttributeSet attrs) {
         super(context, attrs);
-        Morph morph = new Morph(MaterialShapes.SQUARE, MaterialShapes.COOKIE_12);
+        Morph morph = new Morph(MaterialShapes.CIRCLE, MaterialShapes.COOKIE_12);
         Path path = Shapes_androidKt.toPath(morph, 0, new Path());
         ShapeDrawable shape = new ShapeDrawable(new PathShape(path, 1, 1));
-        shape.getPaint().setColor(ThemeUtils.getColorFromAttr(context, R.attr.colorPrimary));
+        shape.getPaint().setColor(ThemeUtils.getColorFromAttr(context, R.attr.colorSurfaceContainerHigh));
         int ripple = ThemeUtils.getColorFromAttr(context, R.attr.colorControlHighlight);
         setBackground(new RippleDrawable(ColorStateList.valueOf(ripple), shape, null));
 
@@ -41,10 +42,10 @@ public class AudioPlayButton extends AppCompatImageButton {
         ShapeDrawable icon = new ShapeDrawable(new PathShape(symbol, 24, 24));
         icon.setIntrinsicWidth(24);
         icon.setIntrinsicHeight(24);
-        icon.getPaint().setColor(ThemeUtils.getColorFromAttr(context, R.attr.colorOnPrimary));
+        icon.getPaint().setColor(ThemeUtils.getColorFromAttr(context, R.attr.colorOnSurface));
         icon.getPaint().setStyle(Paint.Style.FILL_AND_STROKE);
         icon.getPaint().setStrokeJoin(Paint.Join.ROUND);
-        icon.getPaint().setStrokeWidth(2.4f);
+        icon.getPaint().setStrokeWidth(1f);
         setImageDrawable(icon);
 
         animation.setDuration(MotionUtils.resolveThemeDuration(context, R.attr.motionDurationMedium2, 300));
@@ -53,7 +54,7 @@ public class AudioPlayButton extends AppCompatImageButton {
         PathDataNode[] frame = PathParser.deepCopyNodes(PLAY);
         animation.addUpdateListener(animator -> {
             float progress = animator.getAnimatedFraction();
-            Shapes_androidKt.toPath(morph, progress, path);
+            Shapes_androidKt.toPath(morph, progress * PAUSE_SHAPE_PROGRESS, path);
             shape.invalidateSelf();
             PathParser.interpolatePathDataNodes(frame, progress, PLAY, PAUSE);
             symbol.rewind();

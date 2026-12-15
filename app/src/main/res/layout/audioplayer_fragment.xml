@@ -88,8 +88,8 @@
                     android:layout_height="wrap_content"
                     android:valueTo="100"
                     app:labelBehavior="gone"
-                    app:trackHeight="12dp"
-                    app:thumbHeight="36dp"
+                    app:trackHeight="18dp"
+                    app:thumbHeight="48dp"
                     app:trackColorInactive="?attr/colorSurfaceContainerHighest" />
 
                 <de.danoeh.antennapod.ui.screen.playback.audio.NoRelayoutTextView
@@ -180,7 +180,7 @@
                             android:layout_height="match_parent"
                             android:background="@null"
                             android:contentDescription="@string/play_label"
-                            android:padding="14dp"
+                            android:padding="16dp"
                             android:scaleType="fitCenter" />
 
                         <com.google.android.material.progressindicator.CircularProgressIndicator
@@ -190,7 +190,7 @@
                             android:layout_gravity="center"
                             android:indeterminate="true"
                             android:visibility="gone"
-                            app:indicatorColor="?attr/colorOnPrimary"
+                            app:indicatorColor="?attr/colorOnSurface"
                             app:indicatorInset="0dp"
                             app:indicatorSize="48dp"
                             app:trackThickness="3dp" />
