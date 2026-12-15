@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="additional_horizontal_spacing">0dp</dimen>
+    <dimen name="feed_cover_size">108dp</dimen>
+    <dimen name="feed_cover_size_compact">68dp</dimen>
+    <dimen name="feed_episode_corner_radius">12dp</dimen>
+    <dimen name="feed_episode_outer_radius">20dp</dimen>
+    <dimen name="feed_episode_inner_radius">4dp</dimen>
     <!-- Should match with @dimen/m3_navigation_drawer_layout_corner_size -->
     <dimen name="drawer_corner_size">16dp</dimen>
     <dimen name="floating_select_menu_height">112dp</dimen>
