@@ -28,13 +28,11 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-      - name: Cache Gradle
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5. Starting with v6, the license is weird
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('**/*.gradle*') }}-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          cache-disabled: false
+          add-job-summary: never
       - name: Configure parallel build
         run: echo "org.gradle.parallel=true" >> local.properties
       - name: XML code style
@@ -78,13 +76,11 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-      - name: Cache Gradle
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5. Starting with v6, the license is weird
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('**/*.gradle*') }}-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          cache-disabled: false
+          add-job-summary: never
       - name: Configure parallel build
         run: echo "org.gradle.parallel=true" >> local.properties
       - name: Create temporary release keystore
@@ -138,13 +134,11 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-      - name: Cache Gradle
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5. Starting with v6, the license is weird
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('**/*.gradle*') }}-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          cache-disabled: false
+          add-job-summary: never
       - name: Configure parallel build
         run: echo "org.gradle.parallel=true" >> local.properties
       - name: Create keystore for the release build
