@@ -16,6 +16,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.util.Arrays;
 
@@ -81,6 +82,30 @@ public class ChapterSeekBarTest {
         next.setId(2);
         next.setDuration(90000);
         assertEquals(FeedMedia.INVALID_TIME, AudioPlayerFragment.resolveSeekPosition(next, media, 60000, 0, false));
+    }
+
+    @Test
+    public void releasingTapAfterEpisodeChangeKeepsNewEpisodePosition() {
+        AudioPlayerFragment fragment = new AudioPlayerFragment() {
+            @Override
+            public Context getContext() {
+                return slider.getContext();
+            }
+        };
+        ReflectionHelpers.setField(fragment, "sbPosition", slider);
+        ReflectionHelpers.setField(fragment, "txtvSeek", slider.getRootView().findViewById(R.id.txtvSeek));
+        ReflectionHelpers.setField(fragment, "cardViewSeek", slider.getRootView().findViewById(R.id.cardViewSeek));
+        ReflectionHelpers.setField(fragment, "currentMedia", media);
+        slider.addOnSliderTouchListener(fragment);
+        touch(MotionEvent.ACTION_DOWN, 500);
+
+        FeedMedia next = new FeedMedia(new FeedItem(), null, 0, "audio/mpeg");
+        next.setId(2);
+        next.setDuration(90000);
+        next.setPosition(9000);
+        ReflectionHelpers.setField(fragment, "currentMedia", next);
+        touch(MotionEvent.ACTION_UP, 500);
+        assertEquals(10, slider.getValue(), 0.01f);
     }
 
     @Test

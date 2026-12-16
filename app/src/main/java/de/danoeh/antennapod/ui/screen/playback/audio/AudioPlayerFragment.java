@@ -487,6 +487,9 @@ public class AudioPlayerFragment extends Fragment implements
 
     @Override
     public void onStartTrackingTouch(@NonNull Slider slider) {
+        if (seekingMedia != null) {
+            return;
+        }
         // interrupt position Observer, restart later
         seekingMedia = currentMedia;
         txtvSeek.setText(getSeekText(slider.getValue()));
