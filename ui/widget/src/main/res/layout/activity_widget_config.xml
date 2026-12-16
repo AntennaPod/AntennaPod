@@ -1,45 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+<androidx.core.widget.NestedScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
+    android:fillViewport="true"
     tools:context="de.danoeh.antennapod.ui.widget.WidgetConfigActivity">
 
-    <FrameLayout
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="200dp"
-        android:layout_gravity="center">
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
 
-        <ImageView
-            android:id="@+id/widget_config_background"
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:scaleType="centerCrop"
-            android:importantForAccessibility="no"
-            app:srcCompat="@drawable/teaser" />
-
-        <include
-            android:id="@+id/widget_config_preview"
-            android:layout_width="match_parent"
-            android:layout_height="96dp"
-            android:layout_gravity="center"
+            android:layout_height="176dp"
             android:layout_margin="16dp"
-            layout="@layout/player_widget" />
+            android:layout_gravity="center"
+            app:cardCornerRadius="24dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
 
-    </FrameLayout>
+            <ImageView
+                android:id="@+id/widget_config_background"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:importantForAccessibility="no"
+                app:srcCompat="@drawable/teaser" />
 
-    <androidx.core.widget.NestedScrollView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+            <include
+                android:id="@+id/widget_config_preview"
+                android:layout_width="match_parent"
+                android:layout_height="96dp"
+                android:layout_gravity="center"
+                android:layout_margin="16dp"
+                layout="@layout/player_widget" />
+
+        </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -51,8 +57,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/widget_opacity"
-                    android:textSize="16sp"
-                    android:textColor="?android:attr/textColorPrimary" />
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    android:textColor="?attr/colorOnSurface" />
 
                 <TextView
                     android:id="@+id/widget_opacity_textView"
@@ -60,59 +66,68 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:gravity="end"
-                    android:textSize="16sp"
-                    android:textColor="?android:attr/textColorSecondary"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    android:textColor="?attr/colorPrimary"
                     tools:text="100%" />
 
             </LinearLayout>
 
-            <SeekBar
+            <com.google.android.material.slider.Slider
                 android:id="@+id/widget_opacity_seekBar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="16dp"
-                android:max="100"
-                android:progress="100" />
+                android:layout_marginBottom="8dp"
+                android:contentDescription="@string/widget_opacity"
+                android:value="100"
+                android:valueTo="100"
+                android:stepSize="1"
+                app:labelBehavior="gone"
+                app:tickVisible="false"
+                app:trackHeight="12dp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <CheckBox
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/ckPlaybackSpeed"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:minHeight="52dp"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
                     android:text="@string/playback_speed" />
 
-                <CheckBox
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/ckRewind"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:minHeight="52dp"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
                     android:text="@string/rewind_label" />
 
-                <CheckBox
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/ckFastForward"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:minHeight="52dp"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
                     android:text="@string/fast_forward_label" />
 
-                <CheckBox
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/ckSkip"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:minHeight="52dp"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
                     android:text="@string/skip_episode_label" />
 
-                <CheckBox
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/ckCoverAsBcg"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:minHeight="52dp"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
                     android:text="@string/cover_as_background" />
 
             </LinearLayout>
@@ -121,11 +136,12 @@
                 android:id="@+id/butConfirm"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
                 android:layout_gravity="center"
                 android:text="@string/widget_create_button" />
 
         </LinearLayout>
 
-    </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
 
-</LinearLayout>
+</androidx.core.widget.NestedScrollView>

@@ -212,7 +212,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/general_expand_button"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    style="@style/Widget.Material3.Button.TextButton"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toTopOf="@+id/crashLogTitleLabel"
                     app:layout_constraintBottom_toBottomOf="@+id/crashLogTitleLabel" />
@@ -283,7 +283,7 @@
         android:layout_marginLeft="8dp"
         android:layout_marginBottom="8dp"
         android:text="@string/copy_to_clipboard"
-        style="@style/Widget.MaterialComponents.Button.TextButton" />
+        style="@style/Widget.Material3.Button.TextButton" />
 
     <com.google.android.material.divider.MaterialDivider
         android:layout_width="match_parent"
