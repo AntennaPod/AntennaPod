@@ -4,12 +4,12 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/bg_grouped_list_item"
     android:orientation="vertical"
-    android:paddingLeft="16dp"
-    android:paddingRight="16dp"
+    android:paddingLeft="20dp"
+    android:paddingRight="20dp"
     android:paddingTop="16dp"
-    android:paddingBottom="8dp"
-    android:background="?android:attr/selectableItemBackground"
+    android:paddingBottom="12dp"
     tools:ignore="Overdraw">
 
     <TextView
@@ -17,8 +17,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:lines="1"
-        android:textColor="?android:attr/textColorPrimary"
-        android:textSize="16sp"
+        android:textColor="?attr/colorOnSurface"
+        android:textAppearance="?attr/textAppearanceTitleMedium"
         tools:text="2020" />
 
     <TextView
@@ -26,8 +26,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:lines="1"
-        android:textColor="?android:attr/textColorTertiary"
-        android:textSize="14sp"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
         tools:text="23 hours" />
 
 </LinearLayout>

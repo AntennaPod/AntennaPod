@@ -4,11 +4,12 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingTop="8dp"
-    android:paddingLeft="16dp"
-    android:paddingRight="16dp"
-    android:paddingBottom="8dp"
-    tools:background="@android:color/darker_gray">
+    android:background="@drawable/bg_grouped_list_item"
+    android:paddingTop="12dp"
+    android:paddingLeft="20dp"
+    android:paddingRight="20dp"
+    android:paddingBottom="12dp"
+    tools:ignore="Overdraw">
 
     <ImageView
         android:id="@+id/imgvCover"
@@ -16,7 +17,7 @@
         android:layout_height="@dimen/thumbnail_length_itemlist"
         android:layout_alignParentLeft="true"
         android:layout_alignParentStart="true"
-        android:layout_alignParentTop="true"
+        android:layout_centerVertical="true"
         android:adjustViewBounds="true"
         android:importantForAccessibility="no"
         android:cropToPadding="true"
@@ -46,11 +47,10 @@
             android:id="@+id/txtvAuthor"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="14sp"
-            android:textColor="?android:attr/textColorSecondary"
-            android:ellipsize="middle"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:ellipsize="end"
             android:maxLines="2"
-            style="android:style/TextAppearance.Small"
+            style="@style/TextAppearance.Material3.BodyMedium"
             tools:text="author"
             tools:background="@android:color/holo_green_dark" />
 

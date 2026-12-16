@@ -5,6 +5,7 @@ import android.widget.ArrayAdapter;
 import androidx.annotation.NonNull;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.GridView;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -18,6 +19,7 @@ import com.bumptech.glide.request.RequestOptions;
 import java.util.List;
 
 import de.danoeh.antennapod.net.discovery.PodcastSearchResult;
+import de.danoeh.antennapod.ui.common.GroupedListItem;
 import de.danoeh.antennapod.ui.common.ImagePlaceholder;
 
 public class OnlineSearchAdapter extends ArrayAdapter<PodcastSearchResult> {
@@ -77,7 +79,9 @@ public class OnlineSearchAdapter extends ArrayAdapter<PodcastSearchResult> {
             viewHolder.authorView.setVisibility(View.GONE);
         }
 
-        float radius = 4 * context.getResources().getDisplayMetrics().density;
+        int columns = parent instanceof GridView ? Math.max(1, ((GridView) parent).getNumColumns()) : 1;
+        GroupedListItem.setCorners(view, position < columns, position + columns >= getCount());
+        float radius = 12 * context.getResources().getDisplayMetrics().density;
         Glide.with(context)
                 .load(podcast.imageUrl)
                 .apply(new RequestOptions()

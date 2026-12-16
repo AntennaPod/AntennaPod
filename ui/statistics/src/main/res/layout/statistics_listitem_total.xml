@@ -20,9 +20,9 @@
         android:id="@+id/total_time"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="?android:attr/textColorPrimary"
+        android:textColor="?attr/colorOnSurface"
         android:gravity="center_horizontal"
-        android:textSize="28sp"
+        android:textAppearance="?attr/textAppearanceHeadlineMedium"
         android:layout_marginBottom="4dp"
         android:layout_above="@id/total_description"
         tools:text="10.0 hours" />
@@ -33,16 +33,10 @@
         android:layout_height="wrap_content"
         android:layout_centerHorizontal="true"
         android:textAlignment="center"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:maxLines="3"
-        android:textSize="14sp"
         android:layout_marginBottom="16dp"
         android:layout_alignBottom="@id/pie_chart" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="16dp"
-        android:background="?android:attr/dividerVertical"
-        android:layout_below="@+id/pie_chart" />
 
 </RelativeLayout>

@@ -15,6 +15,7 @@ import de.danoeh.antennapod.model.download.DownloadError;
 import de.danoeh.antennapod.model.download.DownloadResult;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedMedia;
+import de.danoeh.antennapod.ui.common.GroupedListItem;
 import org.greenrobot.eventbus.EventBus;
 
 import java.util.ArrayList;
@@ -45,9 +46,13 @@ public class DownloadLogAdapter extends BaseAdapter {
         if (convertView == null) {
             holder = new DownloadLogItemViewHolder(context, parent);
             holder.itemView.setTag(holder);
+            holder.secondaryActionButton.setBackgroundResource(R.drawable.bg_feed_action);
+            holder.secondaryActionButton.setContentDescription(context.getString(R.string.retry_label));
+            holder.secondaryActionProgress.setVisibility(View.GONE);
         } else {
             holder = (DownloadLogItemViewHolder) convertView.getTag();
         }
+        GroupedListItem.setCorners(holder.itemView, position == 0, position == getCount() - 1);
         bind(holder, getItem(position), position);
         return holder.itemView;
     }
