@@ -357,7 +357,7 @@ public class QueueFragment extends Fragment implements MaterialToolbar.OnMenuIte
         if (recyclerAdapter != null) {
             recyclerAdapter.updateDragDropEnabled();
         }
-        if (queue.isEmpty()) {
+        if (queue != null && queue.isEmpty()) {
             if (locked) {
                 EventBus.getDefault().post(new MessageEvent(getString(R.string.queue_locked)));
             } else {
