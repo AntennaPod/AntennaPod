@@ -300,7 +300,11 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
             Feed feed = handlerResult.feed;
             feed.setState(Feed.STATE_NOT_SUBSCRIBED);
             feed.setLastRefreshAttempt(System.currentTimeMillis());
-            FeedDatabaseWriter.updateFeed(this, feed, false);
+            feed = FeedDatabaseWriter.updateFeed(this, feed, false);
+            if (feed.getState() == Feed.STATE_SUBSCRIBED) {
+                emitter.onSuccess(feed.getId());
+                return;
+            }
             Feed feedFromDb = DBReader.getFeed(feed.getId(), false, 0, Integer.MAX_VALUE);
             feedFromDb.getPreferences().setKeepUpdated(false);
             if (username != null && password != null) {
