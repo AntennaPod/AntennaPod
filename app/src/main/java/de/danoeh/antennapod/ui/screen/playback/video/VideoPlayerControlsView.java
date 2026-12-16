@@ -15,7 +15,6 @@ import android.view.animation.AnimationSet;
 import android.view.animation.AnimationUtils;
 import android.view.animation.ScaleAnimation;
 import android.widget.FrameLayout;
-import android.widget.SeekBar;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
@@ -23,6 +22,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
+import com.google.android.material.slider.Slider;
 import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.databinding.VideoPlayerControlsBinding;
 import de.danoeh.antennapod.model.feed.FeedMedia;
@@ -45,7 +45,8 @@ public class VideoPlayerControlsView extends FrameLayout {
     private final Point tapDownPosition = new Point();
     private final Handler autoHideHandler = new Handler(Looper.getMainLooper());
     private int maxInsetBottom = 0;
-    private float seekProgress = 0f;
+    private boolean seeking;
+    private boolean seekCancelled;
     private int currentDuration = 0;
     private float currentSpeedMultiplier = 1.0f;
 
@@ -102,7 +103,6 @@ public class VideoPlayerControlsView extends FrameLayout {
     private void init() {
         binding = VideoPlayerControlsBinding.inflate(LayoutInflater.from(getContext()), this, true);
         hideControls(false);
-        binding.playButton.setIsVideoScreen(true);
         binding.playButton.setOnClickListener(v -> {
             if (listener != null) {
                 listener.onPlayPause();
@@ -141,19 +141,33 @@ public class VideoPlayerControlsView extends FrameLayout {
             resetAutoHide();
         });
 
-        binding.bottomControlsContainer.setOnTouchListener((view, motionEvent) -> true);
+        binding.seekBarContainer.setOnTouchListener((view, motionEvent) -> true);
 
-        binding.sbPosition.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                if (fromUser) {
-                    seekProgress = progress / ((float) seekBar.getMax());
-                    updateSeekPosition((int) (seekProgress * currentDuration), currentSpeedMultiplier);
+        binding.sbPosition.setOnTouchListener((view, event) -> {
+            seekCancelled = event.getActionMasked() == MotionEvent.ACTION_CANCEL;
+            return false;
+        });
+        binding.sbPosition.setLabelFormatter(value ->
+                formatSeekPosition(getSeekPosition(value), currentSpeedMultiplier));
+        binding.sbPosition.addOnChangeListener((slider, value, fromUser) -> {
+            if (fromUser && currentDuration > 0) {
+                int position = getSeekPosition(value);
+                if (seeking) {
+                    updateSeekPosition(position, currentSpeedMultiplier);
+                } else if (listener != null) {
+                    listener.onSeek(position);
+                    resetAutoHide();
                 }
             }
-
+        });
+        binding.sbPosition.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
             @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {
+            public void onStartTrackingTouch(@NonNull Slider slider) {
+                if (seeking) {
+                    return;
+                }
+                seeking = true;
+                updateSeekPosition(getSeekPosition(slider.getValue()), currentSpeedMultiplier);
                 binding.seekCardView.setScaleX(.8f);
                 binding.seekCardView.setScaleY(.8f);
                 binding.seekCardView.animate()
@@ -165,9 +179,10 @@ public class VideoPlayerControlsView extends FrameLayout {
             }
 
             @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {
-                if (listener != null) {
-                    listener.onSeek((int) (seekProgress * currentDuration));
+            public void onStopTrackingTouch(@NonNull Slider slider) {
+                seeking = false;
+                if (listener != null && !seekCancelled && currentDuration > 0) {
+                    listener.onSeek(getSeekPosition(slider.getValue()));
                 }
                 binding.seekCardView.setScaleX(1f);
                 binding.seekCardView.setScaleY(1f);
@@ -205,6 +220,11 @@ public class VideoPlayerControlsView extends FrameLayout {
     public void updatePosition(int positionMs, int durationMs, float speedMultiplier) {
         currentDuration = durationMs;
         currentSpeedMultiplier = speedMultiplier;
+        if (!seeking) {
+            binding.sbPosition.setEnabled(durationMs > 0);
+            float progress = durationMs > 0 ? positionMs / (float) durationMs : 0;
+            binding.sbPosition.setValue(Math.max(0, Math.min(1, progress)) * binding.sbPosition.getValueTo());
+        }
         TimeSpeedConverter converter = new TimeSpeedConverter(speedMultiplier);
         int currentPosition = converter.convert(positionMs);
         int duration = converter.convert(durationMs);
@@ -221,19 +241,23 @@ public class VideoPlayerControlsView extends FrameLayout {
         } else {
             binding.durationLabel.setText(Converter.getDurationStringLong(duration));
         }
+    }
 
-        float progress = ((float) currentPosition) / duration;
-        binding.sbPosition.setProgress((int) (progress * binding.sbPosition.getMax()));
+    private int getSeekPosition(float value) {
+        return Math.round(value / binding.sbPosition.getValueTo() * currentDuration);
     }
 
     public void updateSeekPosition(int positionMs, float speedMultiplier) {
+        binding.seekPositionLabel.setText(formatSeekPosition(positionMs, speedMultiplier));
+    }
+
+    private String formatSeekPosition(int positionMs, float speedMultiplier) {
         TimeSpeedConverter converter = new TimeSpeedConverter(speedMultiplier);
-        int seekPosition = converter.convert(positionMs);
-        binding.seekPositionLabel.setText(Converter.getDurationStringLong(seekPosition));
+        return Converter.getDurationStringLong(converter.convert(positionMs));
     }
 
     public void setPlayButtonShowsPlay(boolean showPlay) {
-        binding.playButton.setIsShowPlay(showPlay);
+        binding.playButton.setPlaying(!showPlay);
     }
 
     public void showControls() {

@@ -20,7 +20,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:background="#90000000">
+        android:background="#B3000000">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
@@ -39,35 +39,38 @@
         android:layout_gravity="center"
         android:layoutDirection="ltr"
         android:background="@android:color/transparent"
-        android:padding="16dp"
+        android:gravity="center"
         android:orientation="horizontal">
 
-        <ImageButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/rewindButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_margin="8dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
             android:contentDescription="@string/rewind_label"
-            app:srcCompat="@drawable/ic_fast_rewind_video_white" />
+            style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+            app:icon="@drawable/ic_fast_rewind_video_white"
+            app:iconGravity="textStart"
+            app:iconSize="32dp" />
 
-        <de.danoeh.antennapod.ui.screen.playback.PlayButton
+        <de.danoeh.antennapod.ui.screen.playback.audio.AudioPlayButton
             android:id="@+id/playButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_margin="8dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/pause_label"
-            app:srcCompat="@drawable/ic_pause_video_white" />
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_marginHorizontal="12dp"
+            android:background="@null"
+            android:contentDescription="@string/play_label"
+            android:padding="16dp"
+            android:scaleType="fitCenter" />
 
-        <ImageButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/fastForwardButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_margin="8dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
             android:contentDescription="@string/fast_forward_label"
-            app:srcCompat="@drawable/ic_fast_forward_video_white" />
+            style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+            app:icon="@drawable/ic_fast_forward_video_white"
+            app:iconGravity="textStart"
+            app:iconSize="32dp" />
 
     </LinearLayout>
 
@@ -86,15 +89,16 @@
         android:layout_gravity="bottom|center"
         android:orientation="vertical">
 
-        <androidx.cardview.widget.CardView
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/seekCardView"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:alpha="0"
             android:layout_marginBottom="12dp"
             android:layout_gravity="center"
-            app:cardCornerRadius="8dp"
-            app:cardBackgroundColor="?attr/seek_background"
+            app:cardCornerRadius="24dp"
+            app:cardBackgroundColor="?attr/colorSecondaryContainer"
+            app:strokeWidth="0dp"
             app:cardElevation="0dp"
             tools:alpha="1">
 
@@ -107,68 +111,62 @@
                 android:paddingTop="4dp"
                 android:paddingRight="24dp"
                 android:paddingBottom="4dp"
-                android:textColor="@color/white"
-                android:textSize="24sp"
+                android:textColor="?attr/colorOnSecondaryContainer"
+                android:textAppearance="?attr/textAppearanceTitleLarge"
                 tools:text="1:06:29" />
 
-        </androidx.cardview.widget.CardView>
+        </com.google.android.material.card.MaterialCardView>
 
         <FrameLayout
             android:id="@+id/seekBarContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#90000000">
+            android:background="#B3000000">
 
             <RelativeLayout
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
+                android:layout_height="wrap_content"
                 android:layoutDirection="ltr"
-                android:paddingTop="8dp">
+                android:layout_marginHorizontal="8dp">
+
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/sbPosition"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:enabled="false"
+                    android:valueTo="100"
+                    app:labelBehavior="gone"
+                    app:trackHeight="14dp"
+                    app:thumbHeight="40dp"
+                    app:thumbElevation="0dp"
+                    app:trackColorInactive="?attr/colorSurfaceContainerHighest" />
 
                 <TextView
                     android:id="@+id/positionLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentLeft="true"
                     android:layout_alignParentStart="true"
-                    android:layout_alignParentTop="true"
-                    android:layout_marginBottom="8dp"
-                    android:layout_marginLeft="8dp"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginRight="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_marginTop="4dp"
+                    android:layout_below="@id/sbPosition"
+                    android:minHeight="48dp"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
                     android:text="@string/position_default_label"
-                    android:textColor="@color/white"
-                    android:textStyle="bold" />
+                    android:textAppearance="?attr/textAppearanceLabelLarge"
+                    android:textColor="@color/white" />
 
                 <TextView
                     android:id="@+id/durationLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentRight="true"
                     android:layout_alignParentEnd="true"
-                    android:layout_alignParentTop="true"
-                    android:layout_marginBottom="8dp"
-                    android:layout_marginLeft="8dp"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginRight="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_marginTop="4dp"
+                    android:layout_below="@id/sbPosition"
+                    android:minHeight="48dp"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="?attr/selectableItemBackground"
                     android:text="@string/position_default_label"
-                    android:textColor="@color/white"
-                    android:textStyle="bold" />
-
-                <SeekBar
-                    android:id="@+id/sbPosition"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_toLeftOf="@+id/durationLabel"
-                    android:layout_toStartOf="@+id/durationLabel"
-                    android:layout_toRightOf="@+id/positionLabel"
-                    android:layout_toEndOf="@+id/positionLabel"
-                    android:layout_centerInParent="true"
-                    android:max="500" />
+                    android:textAppearance="?attr/textAppearanceLabelLarge"
+                    android:textColor="@color/white" />
 
             </RelativeLayout>
 
