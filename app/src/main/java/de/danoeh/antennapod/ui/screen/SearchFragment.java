@@ -240,6 +240,7 @@ public class SearchFragment extends Fragment implements EpisodeItemListAdapter.O
     public void onDestroyView() {
         super.onDestroyView();
         EventBus.getDefault().unregister(this);
+        adapter.endSelectMode();
     }
 
     private void setupToolbar(MaterialToolbar toolbar) {
