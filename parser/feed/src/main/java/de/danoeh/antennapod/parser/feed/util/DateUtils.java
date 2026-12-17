@@ -41,6 +41,8 @@ public abstract class DateUtils {
         // CEST is widely used but not in the "ISO 8601 Time zone" list. Let's hack around.
         date = date.replaceAll("CEST$", "+0200");
         date = date.replaceAll("CET$", "+0100");
+        // RFC 822 zones UT and Z are UTC, RFC 2822 §4.3 treats the other military letters as -0000
+        date = date.replaceAll(" (UT|[A-IK-Z])$", " +0000");
 
         // some generators use "Sept" for September
         date = date.replaceAll("\\bSept\\b", "Sep");
