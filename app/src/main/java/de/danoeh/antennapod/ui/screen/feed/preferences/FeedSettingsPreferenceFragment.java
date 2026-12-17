@@ -423,7 +423,7 @@ public class FeedSettingsPreferenceFragment extends PreferenceFragmentCompat {
         FeedPreferences.SkipSilence skipSilence = feedPreferences.getFeedSkipSilence();
         viewBinding.skipSilenceFeed.setChecked(!isGlobal
                 && skipSilence == FeedPreferences.SkipSilence.AGGRESSIVE);
-        new MaterialAlertDialogBuilder(getContext())
+        new MaterialAlertDialogBuilder(getContext(), R.style.PlaybackSpeedDialogTheme)
                 .setTitle(R.string.playback_speed)
                 .setView(viewBinding.getRoot())
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {

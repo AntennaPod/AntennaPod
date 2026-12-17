@@ -5,6 +5,8 @@ import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.FrameLayout;
+import androidx.annotation.IdRes;
+import androidx.annotation.LayoutRes;
 import androidx.core.view.ViewCompat;
 import androidx.core.widget.NestedScrollView;
 import androidx.test.core.app.ApplicationProvider;
@@ -53,9 +55,18 @@ public class VariableSpeedDialogTest {
 
     @Test
     public void skipSilenceRemainsReachableWhenHeightShrinks() {
+        assertSkipSilenceReachable(R.layout.speed_select_dialog, R.id.skipSilence);
+    }
+
+    @Test
+    public void feedSettingsAndMultiSelectRemainScrollableWhenHeightShrinks() {
+        assertSkipSilenceReachable(R.layout.playback_speed_feed_setting_dialog, R.id.skipSilenceFeed);
+    }
+
+    private void assertSkipSilenceReachable(@LayoutRes int layout, @IdRes int skipSilenceId) {
         NestedScrollView sheet = (NestedScrollView) LayoutInflater.from(context).inflate(
-                R.layout.speed_select_dialog, new FrameLayout(context), false);
-        View skipSilence = sheet.findViewById(R.id.skipSilence);
+                layout, new FrameLayout(context), false);
+        View skipSilence = sheet.findViewById(skipSilenceId);
         resize(sheet, 360, 640);
         assertEquals(0, sheet.getScrollY());
         resize(sheet, 640, 160);
