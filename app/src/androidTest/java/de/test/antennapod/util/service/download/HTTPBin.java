@@ -3,25 +3,29 @@ package de.test.antennapod.util.service.download;
 import android.util.Base64;
 import android.util.Log;
 
-import fi.iki.elonen.NanoHTTPD;
+import androidx.annotation.NonNull;
+import mockwebserver3.Dispatcher;
+import mockwebserver3.MockResponse;
+import mockwebserver3.MockWebServer;
+import mockwebserver3.RecordedRequest;
+import okio.Buffer;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UnsupportedEncodingException;
+import java.net.HttpURLConnection;
 import java.net.URLConnection;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.TimeUnit;
 import java.util.zip.GZIPOutputStream;
 
 import de.danoeh.antennapod.BuildConfig;
@@ -38,21 +42,30 @@ import de.danoeh.antennapod.BuildConfig;
  * /gzip/n:      Send gzipped data of size n bytes
  * /files/id:     Accesses the file with the specified ID (this has to be added first via serveFile).
  */
-public class HTTPBin extends NanoHTTPD {
+public class HTTPBin extends Dispatcher {
     private static final String TAG = "HTTPBin";
 
     private static final String MIME_HTML = "text/html";
     private static final String MIME_PLAIN = "text/plain";
 
+    private final MockWebServer server = new MockWebServer();
     private final List<File> servedFiles;
 
     public HTTPBin() {
-        super(0); // Let system pick a free port
         this.servedFiles = new ArrayList<>();
     }
 
+    public void start() throws IOException {
+        server.setDispatcher(this);
+        server.start(); // Let system pick a free port
+    }
+
+    public void stop() {
+        server.close();
+    }
+
     public String getBaseUrl() {
-        return "http://127.0.0.1:" + getListeningPort();
+        return StringUtils.removeEnd(server.url("/").toString(), "/");
     }
 
     /**
@@ -82,26 +95,27 @@ public class HTTPBin extends NanoHTTPD {
         }
     }
 
+    @NonNull
     @Override
-    public Response serve(IHTTPSession session) {
+    public MockResponse dispatch(@NonNull RecordedRequest request) {
+        String path = request.getUrl().encodedPath();
 
-        if (BuildConfig.DEBUG) Log.d(TAG, "Requested url: " + session.getUri());
+        if (BuildConfig.DEBUG) Log.d(TAG, "Requested url: " + path);
 
-        String[] segments = session.getUri().split("/");
+        String[] segments = path.split("/");
         if (segments.length < 3) {
             Log.w(TAG, String.format(Locale.US, "Invalid number of URI segments: %d %s",
                     segments.length, Arrays.toString(segments)));
-            get404Error();
+            return get404Error();
         }
 
         final String func = segments[1];
         final String param = segments[2];
-        final Map<String, String> headers = session.getHeaders();
 
         if (func.equalsIgnoreCase("status")) {
             try {
                 int code = Integer.parseInt(param);
-                return new Response(getStatus(code), MIME_HTML, "");
+                return newResponse(code, MIME_HTML, "");
             } catch (NumberFormatException e) {
                 e.printStackTrace();
                 return getInternalError();
@@ -126,22 +140,19 @@ public class HTTPBin extends NanoHTTPD {
                     throw new NumberFormatException("sec <= 0: " + sec);
                 }
 
-                Thread.sleep(sec * 1000L);
-                return getOKResponse();
+                return getOKResponse().newBuilder().headersDelay(sec, TimeUnit.SECONDS).build();
             } catch (NumberFormatException e) {
-                e.printStackTrace();
-                return getInternalError();
-            } catch (InterruptedException e) {
                 e.printStackTrace();
                 return getInternalError();
             }
         } else if (func.equalsIgnoreCase("basic-auth")) {
-            if (!headers.containsKey("authorization")) {
+            String authorization = request.getHeaders().get("Authorization");
+            if (authorization == null) {
                 Log.w(TAG, "No credentials provided");
                 return getUnauthorizedResponse();
             }
             try {
-                String credentials = new String(Base64.decode(headers.get("authorization").split(" ")[1], 0), "UTF-8");
+                String credentials = new String(Base64.decode(authorization.split(" ")[1], 0), "UTF-8");
                 String[] credentialParts = credentials.split(":");
                 if (credentialParts.length != 2) {
                     Log.w(TAG, "Unable to split credentials: " + Arrays.toString(credentialParts));
@@ -184,7 +195,7 @@ public class HTTPBin extends NanoHTTPD {
                     Log.w(TAG, "Invalid ID: " + id);
                     throw new NumberFormatException();
                 }
-                return getFileAccessResponse(id, headers);
+                return getFileAccessResponse(id, request.getHeaders().get("Range"));
 
             } catch (NumberFormatException e) {
                 e.printStackTrace();
@@ -195,29 +206,25 @@ public class HTTPBin extends NanoHTTPD {
         return get404Error();
     }
 
-    private synchronized Response getFileAccessResponse(int id, Map<String, String> header) {
+    private synchronized MockResponse getFileAccessResponse(int id, String range) {
         File file = accessFile(id);
         if (file == null || !file.exists()) {
             Log.w(TAG, "File not found: " + id);
             return get404Error();
         }
-        InputStream inputStream = null;
         String contentRange = null;
-        Response.Status status;
-        boolean successful = false;
-        try {
-            inputStream = new FileInputStream(file);
-            if (header.containsKey("range")) {
+        int status;
+        try (InputStream inputStream = new FileInputStream(file)) {
+            if (range != null) {
                 // read range header field
-                final String value = header.get("range");
-                final String[] segments = value.split("=");
+                final String[] segments = range.split("=");
                 if (segments.length != 2) {
                     Log.w(TAG, "Invalid segment length: " + Arrays.toString(segments));
                     return getInternalError();
                 }
-                final String type = StringUtils.substringBefore(value, "=");
+                final String type = StringUtils.substringBefore(range, "=");
                 if (!type.equalsIgnoreCase("bytes")) {
-                    Log.w(TAG, "Range is not specified in bytes: " + value);
+                    Log.w(TAG, "Range is not specified in bytes: " + range);
                     return getInternalError();
                 }
                 try {
@@ -233,39 +240,34 @@ public class HTTPBin extends NanoHTTPD {
                 } catch (NumberFormatException e) {
                     e.printStackTrace();
                     return getInternalError();
-                } catch (IOException e) {
-                    e.printStackTrace();
-                    return getInternalError();
                 }
 
-                status = Response.Status.PARTIAL_CONTENT;
+                status = HttpURLConnection.HTTP_PARTIAL;
 
             } else {
                 // request did not contain range header field
-                status = Response.Status.OK;
+                status = HttpURLConnection.HTTP_OK;
             }
-            successful = true;
-        } catch (FileNotFoundException e) {
+
+            MockResponse.Builder response = new MockResponse.Builder()
+                    .code(status)
+                    .body(new Buffer().readFrom(inputStream))
+                    .addHeader("Accept-Ranges", "bytes");
+            String mimeType = URLConnection.guessContentTypeFromName(file.getAbsolutePath());
+            if (mimeType != null) {
+                response.addHeader("Content-Type", mimeType);
+            }
+            if (contentRange != null) {
+                response.addHeader("Content-Range", contentRange);
+            }
+            return response.build();
+        } catch (IOException e) {
             e.printStackTrace();
-
             return getInternalError();
-        } finally {
-            if (!successful && inputStream != null) {
-                IOUtils.closeQuietly(inputStream);
-            }
         }
-
-        Response response = new Response(status, URLConnection.guessContentTypeFromName(file.getAbsolutePath()), inputStream);
-
-        response.addHeader("Accept-Ranges", "bytes");
-        if (contentRange != null) {
-            response.addHeader("Content-Range", contentRange);
-        }
-        response.addHeader("Content-Length", String.valueOf(file.length()));
-        return response;
     }
 
-    private Response getGzippedResponse(int size) throws IOException {
+    private MockResponse getGzippedResponse(int size) throws IOException {
         try {
             Thread.sleep(200);
         } catch (InterruptedException e) {
@@ -280,59 +282,18 @@ public class HTTPBin extends NanoHTTPD {
         gzipOutputStream.write(buffer);
         gzipOutputStream.close();
 
-        InputStream inputStream = new ByteArrayInputStream(compressed.toByteArray());
-        Response response = new Response(Response.Status.OK, MIME_PLAIN, inputStream);
-        response.addHeader("Content-Encoding", "gzip");
-        response.addHeader("Content-Length", String.valueOf(compressed.size()));
-        return response;
+        return new MockResponse.Builder()
+                .code(HttpURLConnection.HTTP_OK)
+                .addHeader("Content-Type", MIME_PLAIN)
+                .addHeader("Content-Encoding", "gzip")
+                .body(new Buffer().write(compressed.toByteArray()))
+                .build();
     }
 
-    private Response.IStatus getStatus(final int code) {
-        switch (code) {
-            case 200:
-                return Response.Status.OK;
-            case 201:
-                return Response.Status.CREATED;
-            case 206:
-                return Response.Status.PARTIAL_CONTENT;
-            case 301:
-                return Response.Status.REDIRECT;
-            case 304:
-                return Response.Status.NOT_MODIFIED;
-            case 400:
-                return Response.Status.BAD_REQUEST;
-            case 401:
-                return Response.Status.UNAUTHORIZED;
-            case 403:
-                return Response.Status.FORBIDDEN;
-            case 404:
-                return Response.Status.NOT_FOUND;
-            case 405:
-                return Response.Status.METHOD_NOT_ALLOWED;
-            case 416:
-                return Response.Status.RANGE_NOT_SATISFIABLE;
-            case 500:
-                return Response.Status.INTERNAL_ERROR;
-            default:
-                return new Response.IStatus() {
-                    @Override
-                    public int getRequestStatus() {
-                        return code;
-                    }
-
-                    @Override
-                    public String getDescription() {
-                        return "Unknown";
-                    }
-                };
-        }
-    }
-
-    private Response getRedirectResponse(int times) {
+    private MockResponse getRedirectResponse(int times) {
         if (times > 0) {
-            Response response = new Response(Response.Status.REDIRECT, MIME_HTML, "This resource has been moved permanently");
-            response.addHeader("Location", "/redirect/" + times);
-            return response;
+            return newResponse(HttpURLConnection.HTTP_MOVED_PERM, MIME_HTML, "This resource has been moved permanently")
+                    .newBuilder().addHeader("Location", "/redirect/" + times).build();
         } else if (times == 0) {
             return getOKResponse();
         } else {
@@ -340,25 +301,30 @@ public class HTTPBin extends NanoHTTPD {
         }
     }
 
-    private Response getUnauthorizedResponse() {
-        Response response = new Response(Response.Status.UNAUTHORIZED, MIME_HTML, "");
-        response.addHeader("WWW-Authenticate", "Basic realm=\"Test Realm\"");
-        return response;
+    private MockResponse getUnauthorizedResponse() {
+        return newResponse(HttpURLConnection.HTTP_UNAUTHORIZED, MIME_HTML, "")
+                .newBuilder().addHeader("WWW-Authenticate", "Basic realm=\"Test Realm\"").build();
     }
 
-    private Response getOKResponse() {
-        return new Response(Response.Status.OK, MIME_HTML, "");
+    private MockResponse getOKResponse() {
+        return newResponse(HttpURLConnection.HTTP_OK, MIME_HTML, "");
     }
 
-    private Response getInternalError() {
-        return new Response(Response.Status.INTERNAL_ERROR, MIME_HTML, "The server encountered an internal error");
+    private MockResponse getInternalError() {
+        return newResponse(HttpURLConnection.HTTP_INTERNAL_ERROR, MIME_HTML,
+                "The server encountered an internal error");
     }
 
-    private Response getRangeNotSatisfiable() {
-        return new Response(Response.Status.RANGE_NOT_SATISFIABLE, MIME_PLAIN, "");
+    private MockResponse getRangeNotSatisfiable() {
+        return newResponse(416, MIME_PLAIN, "");
     }
 
-    private Response get404Error() {
-        return new Response(Response.Status.NOT_FOUND, MIME_HTML, "The requested URL was not found on this server");
+    private MockResponse get404Error() {
+        return newResponse(HttpURLConnection.HTTP_NOT_FOUND, MIME_HTML,
+                "The requested URL was not found on this server");
+    }
+
+    private static MockResponse newResponse(int code, String mimeType, String body) {
+        return new MockResponse.Builder().code(code).addHeader("Content-Type", mimeType).body(body).build();
     }
 }

@@ -131,7 +131,7 @@ dependencies {
     testImplementation libs.robolectric
 
     androidTestImplementation libs.awaitility
-    androidTestImplementation libs.nanohttpd
+    androidTestImplementation libs.okhttp.mockwebserver3
     androidTestImplementation libs.androidx.test.espresso.core
     androidTestImplementation libs.androidx.test.espresso.contrib
     androidTestImplementation libs.androidx.test.espresso.intents
