@@ -5,8 +5,8 @@ import de.danoeh.antennapod.net.sync.gpoddernet.mapper.ResponseMapper;
 import de.danoeh.antennapod.net.sync.gpoddernet.model.GpodnetUploadChangesResponse;
 import de.danoeh.antennapod.net.sync.serviceinterface.EpisodeAction;
 import de.danoeh.antennapod.net.sync.serviceinterface.EpisodeActionChanges;
-import de.danoeh.antennapod.net.sync.serviceinterface.ISyncService;
 import de.danoeh.antennapod.net.sync.serviceinterface.SubscriptionChanges;
+import de.danoeh.antennapod.net.sync.serviceinterface.SyncProvider;
 import de.danoeh.antennapod.net.sync.serviceinterface.SyncServiceException;
 import de.danoeh.antennapod.net.sync.serviceinterface.UploadChangesResponse;
 import okhttp3.Credentials;
@@ -27,14 +27,14 @@ import java.net.MalformedURLException;
 import java.util.HashMap;
 import java.util.List;
 
-public class NextcloudSyncService implements ISyncService {
+public class NextcloudSyncProvider implements SyncProvider {
     private static final int UPLOAD_BULK_SIZE = 30;
     private final OkHttpClient httpClient;
     private final HostnameParser hostname;
     private final String username;
     private final String password;
 
-    public NextcloudSyncService(OkHttpClient httpClient, String baseHosturl,
+    public NextcloudSyncProvider(OkHttpClient httpClient, String baseHosturl,
                           String username, String password)  {
         this.httpClient = httpClient;
         this.username = username;
