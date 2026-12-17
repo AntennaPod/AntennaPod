@@ -20,7 +20,7 @@
     <suppress checks="NonEmptyAtclauseDescription" files="(FeedFilter.java|AspectRatioVideoView.java|PodcastSearchResult.java|OpmlBackupAgent.java)"/>
     <suppress checks="OperatorWrapCheck" files="(Atom.java|DBUpgrader.java|PodDBAdapter.java|PlaybackController.java|GpodnetUploadChangesResponse.java|HtmlToPlainText.java|PodcastSearchResult.java|PowerConnectionReceiver.java|FeedDiscoverer.java)"/>
     <suppress checks="JavadocParagraph" files="(FeedItemPermutors.java|HtmlToPlainText.java|FeedItemMenuHandler.java|RewindAfterPauseUtils.java|UITestUtils.java|NestedScrollableHost.java)"/>
-    <suppress checks="JavadocTagContinuationIndentation" files="(LongList.java|DBReader.java|GpodnetService.java|FeedDiscoverer.java)"/>
+    <suppress checks="JavadocTagContinuationIndentation" files="(LongList.java|DBReader.java|GpodnetSyncProvider.java|FeedDiscoverer.java)"/>
     <suppress checks="MemberName" files="(OpmlBackupAgent.java|ShakeListener.java|PlaybackController.java|AspectRatioVideoView.java)"/>
     <suppress checks="LocalVariableName" files="(ShakeListener.java|ItemEnqueuePositionCalculatorTest.java)"/>
 </suppressions>

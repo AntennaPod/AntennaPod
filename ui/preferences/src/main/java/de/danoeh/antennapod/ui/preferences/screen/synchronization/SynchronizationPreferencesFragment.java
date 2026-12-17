@@ -22,7 +22,7 @@ import androidx.preference.Preference;
 
 import com.google.android.material.snackbar.Snackbar;
 
-import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationProvider;
+import de.danoeh.antennapod.net.sync.serviceinterface.SyncProviderType;
 import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationQueue;
 import de.danoeh.antennapod.ui.preferences.R;
 import de.danoeh.antennapod.ui.common.IntentUtils;
@@ -119,8 +119,8 @@ public class SynchronizationPreferencesFragment extends AnimatedPreferenceFragme
         final boolean loggedIn = SynchronizationSettings.isProviderConnected();
         Preference preferenceHeader = findPreference(PREFERENCE_SYNCHRONIZATION_DESCRIPTION);
         if (loggedIn) {
-            SynchronizationProvider selectedProvider =
-                    SynchronizationProvider.fromIdentifier(getSelectedSyncProviderKey());
+            SyncProviderType selectedProvider =
+                    SyncProviderType.fromIdentifier(getSelectedSyncProviderKey());
             preferenceHeader.setTitle("");
             preferenceHeader.setSummary(getProviderSummary(selectedProvider));
             preferenceHeader.setIcon(getProviderIcon(selectedProvider));
@@ -136,7 +136,7 @@ public class SynchronizationPreferencesFragment extends AnimatedPreferenceFragme
         }
 
         Preference gpodnetSetLoginPreference = findPreference(PREFERENCE_GPODNET_SETLOGIN_INFORMATION);
-        gpodnetSetLoginPreference.setVisible(isProviderSelected(SynchronizationProvider.GPODDER_NET));
+        gpodnetSetLoginPreference.setVisible(isProviderSelected(SyncProviderType.GPODDER_NET));
         gpodnetSetLoginPreference.setEnabled(loggedIn);
         findPreference(PREFERENCE_SYNC).setEnabled(loggedIn);
         findPreference(PREFERENCE_FORCE_FULL_SYNC).setEnabled(loggedIn);
@@ -171,7 +171,7 @@ public class SynchronizationPreferencesFragment extends AnimatedPreferenceFragme
                 IntentUtils.openInBrowser(getContext(), "https://antennapod.org/s/sync-help"));
         Dialog dialog = builder.show();
 
-        SynchronizationProvider[] providers = SynchronizationProvider.values();
+        SyncProviderType[] providers = SyncProviderType.values();
         ListAdapter adapter = new ArrayAdapter<>(getContext(), R.layout.alertdialog_sync_provider_chooser, providers) {
 
             ViewHolder holder;
@@ -192,9 +192,9 @@ public class SynchronizationPreferencesFragment extends AnimatedPreferenceFragme
                 } else {
                     holder = (ViewHolder) convertView.getTag();
                 }
-                SynchronizationProvider synchronizationProvider = getItem(position);
-                holder.title.setText(getProviderSummary(synchronizationProvider));
-                holder.icon.setImageResource(getProviderIcon(synchronizationProvider));
+                SyncProviderType providerType = getItem(position);
+                holder.title.setText(getProviderSummary(providerType));
+                holder.icon.setImageResource(getProviderIcon(providerType));
                 return convertView;
             }
         };
@@ -218,7 +218,7 @@ public class SynchronizationPreferencesFragment extends AnimatedPreferenceFragme
 
     }
 
-    private boolean isProviderSelected(@NonNull SynchronizationProvider provider) {
+    private boolean isProviderSelected(@NonNull SyncProviderType provider) {
         String selectedSyncProviderKey = getSelectedSyncProviderKey();
         return provider.getIdentifier().equals(selectedSyncProviderKey);
     }
@@ -235,7 +235,7 @@ public class SynchronizationPreferencesFragment extends AnimatedPreferenceFragme
         ((AppCompatActivity) getActivity()).getSupportActionBar().setSubtitle(status);
     }
 
-    private @StringRes int getProviderSummary(SynchronizationProvider provider) {
+    private @StringRes int getProviderSummary(SyncProviderType provider) {
         switch (provider) {
             case GPODDER_NET:
                 return R.string.gpodnet_description;
@@ -246,7 +246,7 @@ public class SynchronizationPreferencesFragment extends AnimatedPreferenceFragme
         }
     }
 
-    private @DrawableRes int getProviderIcon(SynchronizationProvider provider) {
+    private @DrawableRes int getProviderIcon(SyncProviderType provider) {
         switch (provider) {
             case GPODDER_NET:
                 return R.drawable.gpodder_icon;
