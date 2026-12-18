@@ -32,6 +32,7 @@ dependencies {
     implementation libs.androidx.media3.common
     implementation libs.androidx.appcompat
     implementation libs.androidx.work.runtime
+    implementation libs.google.material
     implementation libs.glide
     implementation libs.guava
 }

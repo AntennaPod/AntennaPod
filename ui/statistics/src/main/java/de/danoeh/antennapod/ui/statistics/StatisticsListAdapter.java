@@ -13,6 +13,7 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.RequestOptions;
 
 import de.danoeh.antennapod.storage.database.StatisticsItem;
+import de.danoeh.antennapod.ui.common.GroupedListItem;
 import java.util.List;
 
 /**
@@ -58,6 +59,7 @@ public abstract class StatisticsListAdapter extends RecyclerView.Adapter<Recycle
             holder.totalText.setText(getHeaderCaption());
         } else {
             StatisticsHolder holder = (StatisticsHolder) h;
+            GroupedListItem.setCorners(holder.itemView, position == 1, position == getItemCount() - 1);
             StatisticsItem statsItem = statisticsData.get(position - 1);
             Glide.with(context)
                     .load(statsItem.feed.getImageUrl())

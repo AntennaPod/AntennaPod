@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.ui.common.Converter;
+import de.danoeh.antennapod.ui.common.GroupedListItem;
 import de.danoeh.antennapod.ui.statistics.R;
 
 import java.util.ArrayList;
@@ -57,6 +58,7 @@ public class YearStatisticsListAdapter extends RecyclerView.Adapter<RecyclerView
             holder.barChart.setData(statisticsData);
         } else {
             StatisticsHolder holder = (StatisticsHolder) h;
+            GroupedListItem.setCorners(holder.itemView, position == 1, position == getItemCount() - 1);
             DBReader.MonthlyStatisticsItem statsItem = yearlyAggregate.get(position - 1);
             holder.year.setText(String.format(Locale.getDefault(), "%d ", statsItem.getYear()));
             holder.hours.setText(Converter.shortLocalizedDuration(context, statsItem.getTimePlayed() / 1000));

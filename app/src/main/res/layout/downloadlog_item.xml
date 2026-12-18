@@ -5,6 +5,7 @@
     android:id="@+id/container"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/bg_grouped_list_item"
     android:orientation="horizontal"
     android:gravity="center_vertical"
     android:baselineAligned="false"
@@ -40,7 +41,7 @@
                 android:id="@+id/txtvTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:ellipsize="end"
                 style="@style/AntennaPod.TextView.ListItemPrimaryTitle"
                 tools:text="@sample/episodes.json/data/title"
@@ -59,16 +60,16 @@
             android:id="@+id/txtvReason"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="14sp"
-            android:textColor="?attr/icon_red"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textColor="?attr/colorError"
             tools:text="@string/design_time_downloaded_log_failure_reason" />
 
         <TextView
             android:id="@+id/txtvTapForDetails"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="14sp"
-            android:textColor="?android:attr/textColorSecondary"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:text="@string/download_error_tap_for_details" />
 
     </LinearLayout>

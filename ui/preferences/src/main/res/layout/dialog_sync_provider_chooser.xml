@@ -12,6 +12,8 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="24dp"
         android:layout_marginTop="8dp"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:text="@string/synchronization_provider_chooser_explanation" />
 
     <com.google.android.material.button.MaterialButton
