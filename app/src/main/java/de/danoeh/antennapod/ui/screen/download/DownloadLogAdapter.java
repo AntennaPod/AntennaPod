@@ -15,6 +15,9 @@ import de.danoeh.antennapod.model.download.DownloadError;
 import de.danoeh.antennapod.model.download.DownloadResult;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedMedia;
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Maybe;
+import io.reactivex.rxjava3.schedulers.Schedulers;
 import org.greenrobot.eventbus.EventBus;
 
 import java.util.ArrayList;
@@ -98,24 +101,26 @@ public class DownloadLogAdapter extends BaseAdapter {
                 if (status.getFeedfileType() == Feed.FEEDFILETYPE_FEED) {
                     holder.secondaryActionButton.setOnClickListener(v -> {
                         holder.secondaryActionButton.setVisibility(View.INVISIBLE);
-                        Feed feed = DBReader.getFeed(status.getFeedfileId(), false, 0, 0);
-                        if (feed == null) {
-                            Log.e(TAG, "Could not find feed for feed id: " + status.getFeedfileId());
-                            return;
-                        }
-                        FeedUpdateManager.getInstance().runOnce(context, feed);
+                        Maybe.fromCallable(() -> DBReader.getFeed(status.getFeedfileId(), false, 0, 0))
+                                .subscribeOn(Schedulers.io())
+                                .observeOn(AndroidSchedulers.mainThread())
+                                .subscribe(feed -> FeedUpdateManager.getInstance().runOnce(context, feed),
+                                    error -> Log.e(TAG, Log.getStackTraceString(error)),
+                                    () -> Log.e(TAG, "Could not find feed for feed id: " + status.getFeedfileId()));
                     });
                 } else if (status.getFeedfileType() == FeedMedia.FEEDFILETYPE_FEEDMEDIA) {
                     holder.secondaryActionButton.setOnClickListener(v -> {
                         holder.secondaryActionButton.setVisibility(View.INVISIBLE);
-                        FeedMedia media = DBReader.getFeedMedia(status.getFeedfileId());
-                        if (media == null) {
-                            Log.e(TAG, "Could not find feed media for feed id: " + status.getFeedfileId());
-                            return;
-                        }
-                        new DownloadActionButton(media.getItem()).onClick(context);
-                        EventBus.getDefault().post(new MessageEvent(
-                                context.getResources().getString(R.string.status_downloading_label)));
+                        Maybe.fromCallable(() -> DBReader.getFeedMedia(status.getFeedfileId()))
+                                .subscribeOn(Schedulers.io())
+                                .observeOn(AndroidSchedulers.mainThread())
+                                .subscribe(media -> {
+                                    new DownloadActionButton(media.getItem()).onClick(context);
+                                    EventBus.getDefault().post(new MessageEvent(
+                                            context.getResources().getString(R.string.status_downloading_label)));
+                                }, error -> Log.e(TAG, Log.getStackTraceString(error)),
+                                    () -> Log.e(TAG, "Could not find feed media for feed id: "
+                                            + status.getFeedfileId()));
                     });
                 }
             }
