@@ -173,7 +173,8 @@ public class SwipeActions extends ItemTouchHelper.SimpleCallback implements Life
         }
 
         //check if it will be removed
-        FeedItem item = ((EpisodeItemViewHolder) viewHolder).getFeedItem();
+        EpisodeItemViewHolder holder = (EpisodeItemViewHolder) viewHolder;
+        FeedItem item = holder.getFeedItem();
         boolean rightWillRemove = right.willRemove(filter, item);
         boolean leftWillRemove = left.willRemove(filter, item);
         boolean wontLeave = (dx > 0 && !rightWillRemove) || (dx < 0 && !leftWillRemove);
@@ -199,19 +200,24 @@ public class SwipeActions extends ItemTouchHelper.SimpleCallback implements Life
         }
 
         //add color and icon
-        Context context = fragment.requireContext();
-        int themeColor = ThemeUtils.getColorFromAttr(context, android.R.attr.colorBackground);
-        int actionColor = ThemeUtils.getColorFromAttr(context,
-                dx > 0 ? right.getActionColor() : left.getActionColor());
-        RecyclerViewSwipeDecorator.Builder builder = new RecyclerViewSwipeDecorator.Builder(
-                c, recyclerView, viewHolder, dx, dy, actionState, isCurrentlyActive)
-                .addSwipeRightActionIcon(right.getActionIcon())
-                .addSwipeLeftActionIcon(left.getActionIcon())
-                .addSwipeRightBackgroundColor(ThemeUtils.getColorFromAttr(context, R.attr.background_elevated))
-                .addSwipeLeftBackgroundColor(ThemeUtils.getColorFromAttr(context, R.attr.background_elevated))
-                .setActionIconTint(ColorUtils.blendARGB(themeColor, actionColor,
-                        (!wontLeave || swipeThresholdReached) ? 1.0f : 0.7f));
-        builder.create().decorate();
+        boolean ready = !wontLeave || swipeThresholdReached;
+        if (holder.swipeDecoration != null) {
+            holder.swipeDecoration.draw(c, holder.itemView, dx, dx > 0 ? right : left, ready);
+        } else {
+            Context context = fragment.requireContext();
+            int themeColor = ThemeUtils.getColorFromAttr(context, android.R.attr.colorBackground);
+            int actionColor = ThemeUtils.getColorFromAttr(context,
+                    dx > 0 ? right.getActionColor() : left.getActionColor());
+            RecyclerViewSwipeDecorator.Builder builder = new RecyclerViewSwipeDecorator.Builder(
+                    c, recyclerView, viewHolder, dx, dy, actionState, isCurrentlyActive)
+                    .addSwipeRightActionIcon(right.getActionIcon())
+                    .addSwipeLeftActionIcon(left.getActionIcon())
+                    .addSwipeRightBackgroundColor(ThemeUtils.getColorFromAttr(context, R.attr.background_elevated))
+                    .addSwipeLeftBackgroundColor(ThemeUtils.getColorFromAttr(context, R.attr.background_elevated))
+                    .setActionIconTint(ColorUtils.blendARGB(themeColor, actionColor,
+                            ready ? 1.0f : 0.7f));
+            builder.create().decorate();
+        }
 
         super.onChildDraw(c, recyclerView, viewHolder, dx, dy, actionState, isCurrentlyActive);
     }

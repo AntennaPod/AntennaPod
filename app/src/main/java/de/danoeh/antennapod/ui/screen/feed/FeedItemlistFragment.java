@@ -1,7 +1,9 @@
 package de.danoeh.antennapod.ui.screen.feed;
 
 import android.content.res.Configuration;
-import android.graphics.LightingColorFilter;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.ContextMenu;
@@ -11,18 +13,24 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
+import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.util.Pair;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.RequestOptions;
+import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
 import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.activity.MainActivity;
 import de.danoeh.antennapod.databinding.FeedItemListFragmentBinding;
+import de.danoeh.antennapod.databinding.FeeditemlistHeaderBinding;
 import de.danoeh.antennapod.event.EpisodeDownloadEvent;
 import de.danoeh.antennapod.event.FeedEvent;
 import de.danoeh.antennapod.event.FeedItemEvent;
@@ -36,6 +44,8 @@ import de.danoeh.antennapod.model.download.DownloadResult;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedItemFilter;
+import de.danoeh.antennapod.model.feed.FeedMedia;
+import de.danoeh.antennapod.net.download.serviceinterface.DownloadServiceInterface;
 import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
@@ -47,19 +57,18 @@ import de.danoeh.antennapod.ui.appstartintent.MainActivityStarter;
 import de.danoeh.antennapod.ui.cleaner.HtmlToPlainText;
 import de.danoeh.antennapod.ui.common.ClipboardUtils;
 import de.danoeh.antennapod.ui.common.IntentUtils;
-import de.danoeh.antennapod.ui.common.OnCollapseChangeListener;
 import de.danoeh.antennapod.ui.episodeslist.EpisodeItemListAdapter;
 import de.danoeh.antennapod.ui.episodeslist.EpisodeItemViewHolder;
 import de.danoeh.antennapod.ui.episodeslist.EpisodeMultiSelectActionHandler;
 import de.danoeh.antennapod.ui.episodeslist.FeedItemMenuHandler;
 import de.danoeh.antennapod.ui.episodeslist.MoreContentListFooterUtil;
-import de.danoeh.antennapod.ui.glide.FastBlurTransformation;
 import de.danoeh.antennapod.ui.screen.SearchFragment;
 import de.danoeh.antennapod.ui.screen.download.DownloadLogDetailsDialog;
 import de.danoeh.antennapod.ui.screen.download.DownloadLogFragment;
 import de.danoeh.antennapod.ui.screen.episode.ItemPagerFragment;
 import de.danoeh.antennapod.ui.screen.feed.preferences.FeedSettingsFragment;
 import de.danoeh.antennapod.ui.screen.subscriptions.FeedMenuHandler;
+import de.danoeh.antennapod.ui.swipeactions.GroupedSwipeDecoration;
 import de.danoeh.antennapod.ui.swipeactions.SwipeActions;
 import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Maybe;
@@ -157,18 +166,12 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
         swipeActions = new SwipeActions(this, TAG).attachTo(viewBinding.recyclerView);
         viewBinding.progressBar.setVisibility(View.VISIBLE);
 
-        ToolbarIconTintManager iconTintManager =
-                new ToolbarIconTintManager(viewBinding.toolbar, viewBinding.collapsingToolbar);
-        viewBinding.appBar.addOnOffsetChangedListener(iconTintManager);
-        viewBinding.appBar.addOnOffsetChangedListener(new OnCollapseChangeListener(viewBinding.collapsingToolbar) {
-            @Override
-            public void onCollapseChanged(boolean isCollapsed) {
-                if (feed == null) {
-                    return;
-                }
-                viewBinding.toolbar.setTitle(isCollapsed ? feed.getTitle() : "");
-            }
-        });
+        AppBarLayout.LayoutParams headerParams =
+                (AppBarLayout.LayoutParams) viewBinding.collapsingToolbar.getLayoutParams();
+        int scrollFlags = headerParams.getScrollFlags();
+        viewBinding.appBar.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) ->
+                headerParams.setScrollFlags(v.getHeight() <= viewBinding.getRoot().getHeight()
+                        ? scrollFlags | AppBarLayout.LayoutParams.SCROLL_FLAG_SNAP : scrollFlags));
 
         nextPageLoader = new MoreContentListFooterUtil(viewBinding.moreContent.moreContentListFooter);
         nextPageLoader.setClickListener(() -> {
@@ -287,6 +290,7 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
     @Override
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        configureHeader(newConfig);
         int horizontalSpacing = (int) getResources().getDimension(R.dimen.additional_horizontal_spacing);
         viewBinding.header.headerContainer.setPadding(
                 horizontalSpacing, viewBinding.header.headerContainer.getPaddingTop(),
@@ -504,30 +508,26 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
         } else {
             viewBinding.header.txtvUpdatesDisabled.setVisibility(View.GONE);
         }
+        viewBinding.collapsingToolbar.setTitle(feed.getTitle());
         viewBinding.header.txtvTitle.setText(feed.getTitle());
         viewBinding.header.txtvAuthor.setText(feed.getAuthor());
+        viewBinding.header.txtvAuthor.setVisibility(StringUtils.isBlank(feed.getAuthor()) ? View.GONE : View.VISIBLE);
         viewBinding.header.descriptionContainer.setVisibility(View.GONE);
         if (feed.getState() == Feed.STATE_NOT_SUBSCRIBED) {
             viewBinding.header.descriptionContainer.setVisibility(View.VISIBLE);
             viewBinding.header.headerDescriptionLabel.setText(HtmlToPlainText.getPlainText(feed.getDescription()));
             viewBinding.header.subscribeNagLabel.setVisibility(
                     feed.hasInteractedWithEpisode() ? View.VISIBLE : View.GONE);
-        } else if (feed.getItemFilter() != null) {
-            FeedItemFilter filter = feed.getItemFilter();
-            if (filter.getValues().length > 0) {
-                viewBinding.header.txtvInformation.setText(R.string.filtered_label);
-                viewBinding.header.txtvInformation.setOnClickListener(l ->
-                        FeedItemFilterDialog.newInstance(feed).show(getChildFragmentManager(), null));
-                viewBinding.header.txtvInformation.setVisibility(View.VISIBLE);
-            } else {
-                viewBinding.header.txtvInformation.setVisibility(View.GONE);
-            }
-        } else {
-            viewBinding.header.txtvInformation.setVisibility(View.GONE);
         }
+        FeedItemFilter filter = feed.getItemFilter();
+        boolean filtered = filter != null && filter.getValues().length > 0;
+        viewBinding.header.butFilter.setChecked(filtered);
+        ViewCompat.setStateDescription(viewBinding.header.butFilter,
+                filtered ? getString(R.string.filtered_label) : null);
         boolean isNotSubscribed = feed.getState() == Feed.STATE_NOT_SUBSCRIBED;
         boolean isArchived = feed.getState() == Feed.STATE_ARCHIVED;
         boolean showSettingsButtons = !isNotSubscribed && !isArchived;
+        viewBinding.header.txtvInformation.setVisibility(isArchived && filtered ? View.VISIBLE : View.GONE);
         viewBinding.header.butShowInfo.setVisibility(!isNotSubscribed ? View.VISIBLE : View.GONE);
         viewBinding.header.butFilter.setVisibility(showSettingsButtons ? View.VISIBLE : View.GONE);
         viewBinding.header.butShowSettings.setVisibility(showSettingsButtons ? View.VISIBLE : View.GONE);
@@ -539,9 +539,52 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
         }
     }
 
+    private void configureHeader(Configuration config) {
+        boolean compact = config.screenHeightDp < 480 && config.screenWidthDp >= 560;
+        FeeditemlistHeaderBinding header = viewBinding.header;
+        header.podcastHeader.setOrientation(compact ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        int size = getResources().getDimensionPixelSize(compact
+                ? R.dimen.feed_cover_size_compact : R.dimen.feed_cover_size);
+        ViewGroup.LayoutParams params = header.coverHolder.getLayoutParams();
+        params.width = size;
+        params.height = size;
+        header.coverHolder.setLayoutParams(params);
+        header.txtvTitle.setMaxLines(compact ? 1 : 2);
+        header.txtvAuthor.setMaxLines(compact ? 1 : 2);
+        header.episodeCount.setVisibility(config.screenHeightDp < 360 ? View.GONE : View.VISIBLE);
+    }
+
+    private void setupActionLabels() {
+        FeeditemlistHeaderBinding header = viewBinding.header;
+        MaterialButton[] actions = {header.butShowInfo, header.butFilter, header.butShowSettings};
+        CharSequence[] labels = {header.butShowInfo.getText(), header.butFilter.getText(),
+                header.butShowSettings.getText()};
+        header.buttonContainer.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            boolean showLabels = true;
+            for (int i = 0; i < actions.length; i++) {
+                MaterialButton action = actions[i];
+                int available = action.getWidth() - action.getPaddingLeft() - action.getPaddingRight()
+                        - action.getIconSize() - action.getIconPadding();
+                if (action.getVisibility() == View.VISIBLE
+                        && action.getPaint().measureText(labels[i].toString()) > available) {
+                    showLabels = false;
+                    break;
+                }
+            }
+            if (showLabels == (header.butShowInfo.length() > 0)) {
+                return;
+            }
+            for (int i = 0; i < actions.length; i++) {
+                actions[i].setText(showLabels ? labels[i] : null);
+                TooltipCompat.setTooltipText(actions[i], showLabels ? null : labels[i]);
+            }
+        });
+    }
+
     private void setupHeaderView() {
-        // https://github.com/bumptech/glide/issues/529
-        viewBinding.imgvBackground.setColorFilter(new LightingColorFilter(0xff666666, 0x000000));
+        configureHeader(getResources().getConfiguration());
+        setupActionLabels();
+        viewBinding.header.txtvInformation.setOnClickListener(v -> viewBinding.header.butFilter.performClick());
         viewBinding.header.butShowInfo.setOnClickListener(v -> showFeedInfo());
         viewBinding.header.imgvCover.setOnClickListener(v -> showFeedInfo());
         viewBinding.header.headerDescriptionLabel.setOnClickListener(v -> showFeedInfo());
@@ -619,15 +662,7 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
     }
 
     private void loadFeedImage() {
-        Glide.with(this)
-                .load(feed.getImageUrl())
-                .apply(new RequestOptions()
-                    .placeholder(R.color.image_readability_tint)
-                    .error(R.color.image_readability_tint)
-                    .transform(new FastBlurTransformation())
-                    .dontAnimate())
-                .into(viewBinding.imgvBackground);
-
+        // https://github.com/bumptech/glide/issues/529
         Glide.with(this)
                 .load(feed.getImageUrl())
                 .apply(new RequestOptions()
@@ -655,6 +690,8 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
                         hasMoreItems = !(page == 1 && feed.getItems().size() < EPISODES_PER_PAGE);
                         swipeActions.setFilter(feed.getItemFilter());
                         refreshHeaderView();
+                        viewBinding.header.episodeCount.setText(getResources().getQuantityString(
+                                R.plurals.num_episodes, result.second, result.second));
                         viewBinding.progressBar.setVisibility(View.GONE);
                         adapter.setDummyViews(0);
                         adapter.updateItems(feed.getItems());
@@ -665,6 +702,7 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
                     }, error -> {
                         feed = null;
                         refreshHeaderView();
+                        viewBinding.header.episodeCount.setText(null);
                         adapter.setDummyViews(0);
                         adapter.updateItems(Collections.emptyList());
                         updateToolbar();
@@ -721,6 +759,20 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
         }
     }
 
+    static float[] setEpisodeBackground(View row, int position, int count) {
+        row.setBackgroundResource(R.drawable.bg_feed_episode);
+        InsetDrawable background = (InsetDrawable) row.getBackground().mutate();
+        RippleDrawable ripple = (RippleDrawable) background.getDrawable();
+        GradientDrawable shape = (GradientDrawable) ripple.findDrawableByLayerId(android.R.id.background);
+        float outer = row.getResources().getDimension(R.dimen.feed_episode_outer_radius);
+        float inner = row.getResources().getDimension(R.dimen.feed_episode_inner_radius);
+        float top = position == 0 ? outer : inner;
+        float bottom = position == count - 1 ? outer : inner;
+        float[] corners = {top, top, top, top, bottom, bottom, bottom, bottom};
+        shape.setCornerRadii(corners);
+        return corners;
+    }
+
     private class FeedItemListAdapter extends EpisodeItemListAdapter {
         public FeedItemListAdapter(FragmentActivity mainActivity) {
             super(mainActivity);
@@ -729,6 +781,14 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
         @Override
         protected void beforeBindViewHolder(EpisodeItemViewHolder holder, int pos) {
             holder.coverHolder.setVisibility(View.GONE); // Load it ourselves
+            holder.coverHolder.setRadius(getResources().getDimension(R.dimen.feed_episode_corner_radius));
+            holder.container.setBackground(null);
+            if (holder.swipeDecoration == null) {
+                holder.swipeDecoration = new GroupedSwipeDecoration();
+            }
+            float[] corners = setEpisodeBackground(holder.itemView, pos, getItemCount());
+            holder.swipeDecoration.setCornerRadii(corners);
+            holder.secondaryActionButton.setBackgroundResource(R.drawable.bg_feed_action);
         }
 
         @Override
@@ -742,6 +802,12 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
                     .load();
             if (feed.getState() != Feed.STATE_SUBSCRIBED) {
                 holder.secondaryActionButton.setVisibility(View.GONE);
+            } else {
+                FeedMedia media = holder.getFeedItem().getMedia();
+                boolean downloading = media != null
+                        && DownloadServiceInterface.get().isDownloadingEpisode(media.getDownloadUrl());
+                holder.secondaryActionButton.findViewById(R.id.secondaryActionProgress)
+                        .setVisibility(downloading ? View.VISIBLE : View.INVISIBLE);
             }
         }
 

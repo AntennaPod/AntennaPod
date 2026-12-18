@@ -5,9 +5,9 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layout_weight="1"
-    android:layout_margin="4dp"
-    android:padding="8dp"
-    android:background="?attr/colorSurfaceContainer"
+    android:layout_margin="1dp"
+    android:padding="12dp"
+    android:background="@drawable/bg_feed_statistic"
     android:orientation="vertical"
     tools:ignore="Overdraw">
 
@@ -16,13 +16,16 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/wait_icon"
-        style="@style/TextAppearance.Material3.TitleSmall"
+        android:textColor="?attr/colorOnSurface"
+        style="@style/TextAppearance.Material3.TitleMedium"
         tools:text="1 Episode" />
 
     <TextView
         android:id="@+id/subtitleLabel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textColor="?attr/colorOnSurfaceVariant"
         style="@style/TextAppearance.Material3.BodySmall"
         tools:text="on this device" />
 
