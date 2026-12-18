@@ -291,7 +291,7 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
 
     private void parseFeed(String destination) {
         Log.d(TAG, "Parsing feed");
-        parser = Maybe.<Long>create(emitter -> {
+        parser = Maybe.<Feed>create(emitter -> {
             FeedHandlerResult handlerResult = doParseFeed(destination);
             if (handlerResult == null) { // Started another attempt with another url
                 emitter.onComplete();
@@ -300,7 +300,11 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
             Feed feed = handlerResult.feed;
             feed.setState(Feed.STATE_NOT_SUBSCRIBED);
             feed.setLastRefreshAttempt(System.currentTimeMillis());
-            FeedDatabaseWriter.updateFeed(this, feed, false);
+            feed = FeedDatabaseWriter.updateFeed(this, feed, false);
+            if (feed.getState() == Feed.STATE_SUBSCRIBED) {
+                emitter.onSuccess(feed);
+                return;
+            }
             Feed feedFromDb = DBReader.getFeed(feed.getId(), false, 0, Integer.MAX_VALUE);
             feedFromDb.getPreferences().setKeepUpdated(false);
             if (username != null && password != null) {
@@ -308,11 +312,17 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
                 feedFromDb.getPreferences().setPassword(password);
             }
             DBWriter.setFeedPreferences(feedFromDb.getPreferences());
-            emitter.onSuccess(feed.getId());
+            emitter.onSuccess(feed);
         })
         .subscribeOn(Schedulers.computation())
         .observeOn(AndroidSchedulers.mainThread())
-        .subscribe(this::showFeedFragment, error -> {
+        .subscribe(feed -> {
+            if (feed.getState() == Feed.STATE_SUBSCRIBED) {
+                openFeed(feed.getId());
+            } else {
+                showFeedFragment(feed.getId());
+            }
+        }, error -> {
             error.printStackTrace();
             if (error instanceof UnsupportedFeedtypeException
                     && "html".equalsIgnoreCase(((UnsupportedFeedtypeException) error).getRootElement())) {
