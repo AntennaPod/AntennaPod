@@ -7,6 +7,7 @@ import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedItemFilter;
 import de.danoeh.antennapod.model.feed.FeedMedia;
+import de.danoeh.antennapod.model.feed.FeedPreferences;
 import de.danoeh.antennapod.model.feed.SortOrder;
 import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationQueue;
 import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationQueueStub;
@@ -292,6 +293,64 @@ public class FeedDatabaseWriterTest {
         assertEquals("id 0-duplicate", updatedItem.getItemIdentifier()); // Should use the new ID for sync etc
     }
 
+
+    @Test
+    public void testNewEpisodesActionKeepNewestOnlyKeepsNewestInInbox() {
+        List<FeedItem> items = refreshWithNewEpisodesAction(
+                FeedPreferences.NewEpisodesAction.ADD_TO_INBOX_KEEP_NEWEST);
+        assertEquals(5, items.size());
+        assertEquals(FeedItem.UNPLAYED, items.get(0).getPlayState()); // was in inbox before
+        assertEquals(FeedItem.UNPLAYED, items.get(1).getPlayState()); // was in inbox before
+        assertEquals(FeedItem.PLAYED, items.get(2).getPlayState()); // stays played
+        assertEquals(FeedItem.UNPLAYED, items.get(3).getPlayState()); // new, but not the newest
+        assertEquals(FeedItem.NEW, items.get(4).getPlayState()); // newest episode
+    }
+
+    @Test
+    public void testNewEpisodesActionAddToInboxKeepsOlderInInbox() {
+        List<FeedItem> items = refreshWithNewEpisodesAction(FeedPreferences.NewEpisodesAction.ADD_TO_INBOX);
+        assertEquals(5, items.size());
+        assertEquals(FeedItem.NEW, items.get(0).getPlayState());
+        assertEquals(FeedItem.NEW, items.get(1).getPlayState());
+        assertEquals(FeedItem.PLAYED, items.get(2).getPlayState());
+        assertEquals(FeedItem.NEW, items.get(3).getPlayState());
+        assertEquals(FeedItem.NEW, items.get(4).getPlayState());
+    }
+
+    /**
+     * Stores a feed with two inbox episodes and one played episode, then refreshes it with two new episodes.
+     *
+     * @return The episodes from the database, oldest first
+     */
+    private List<FeedItem> refreshWithNewEpisodesAction(FeedPreferences.NewEpisodesAction action) {
+        Feed feed = new Feed("url", null, "title", null, null);
+        feed.setItems(new ArrayList<>());
+        feed.getPreferences().setNewEpisodesAction(action);
+        int[] states = {FeedItem.NEW, FeedItem.NEW, FeedItem.PLAYED};
+        for (int i = 0; i < states.length; i++) {
+            FeedItem item = new FeedItem(0, "item " + i, "id " + i, "link " + i,
+                    new Date(i * 1000L), states[i], feed);
+            item.setMedia(new FeedMedia(item, "download url " + i, 123, "audio/mp3"));
+            feed.getItems().add(item);
+        }
+        PodDBAdapter adapter = PodDBAdapter.getInstance();
+        adapter.open();
+        adapter.setCompleteFeed(feed);
+        adapter.close();
+
+        Feed refreshedFeed = createFeed();
+        refreshedFeed.setId(feed.getId());
+        for (int i = 0; i < 5; i++) {
+            FeedItem item = new FeedItem(0, "item " + i, "id " + i, "link " + i,
+                    new Date(i * 1000L), FeedItem.UNPLAYED, refreshedFeed);
+            item.setMedia(new FeedMedia(item, "download url " + i, 123, "audio/mp3"));
+            refreshedFeed.getItems().add(item);
+        }
+        FeedDatabaseWriter.updateFeed(context, refreshedFeed, false);
+
+        return DBReader.getFeedItemList(feed, FeedItemFilter.unfiltered(),
+                SortOrder.DATE_OLD_NEW, 0, Integer.MAX_VALUE);
+    }
 
     @SuppressWarnings("SameParameterValue")
     private void updatedFeedTest(final Feed newFeed, long feedID, List<Long> itemIDs,

@@ -343,6 +343,7 @@ public class FeedSettingsPreferenceFragment extends PreferenceFragmentCompat {
         String summary = switch (feedPreferences.getNewEpisodesAction()) {
             case GLOBAL -> getString(R.string.global_default_with_value, getString(globalStringResource));
             case ADD_TO_INBOX -> getString(R.string.feed_new_episodes_action_add_to_inbox);
+            case ADD_TO_INBOX_KEEP_NEWEST -> getString(R.string.feed_new_episodes_action_add_to_inbox_keep_newest);
             case ADD_TO_QUEUE -> getString(R.string.feed_new_episodes_action_add_to_queue);
             default -> getString(R.string.feed_new_episodes_action_nothing);
         };

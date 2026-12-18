@@ -94,6 +94,9 @@ public abstract class FeedDatabaseWriter {
                 priorMostRecentDate = priorMostRecent.getPubDate();
             }
 
+            // Newest episode added to the inbox in this refresh, if older inbox episodes should be replaced
+            FeedItem newestInboxItem = null;
+
             // Look for new or updated Items
             for (int idx = 0; idx < newFeed.getItems().size(); idx++) {
                 final FeedItem item = newFeed.getItems().get(idx);
@@ -173,12 +176,27 @@ public abstract class FeedDatabaseWriter {
                             case ADD_TO_INBOX:
                                 item.setNew();
                                 break;
+                            case ADD_TO_INBOX_KEEP_NEWEST:
+                                item.setNew();
+                                if (newestInboxItem == null || isNewer(item, newestInboxItem)) {
+                                    newestInboxItem = item;
+                                }
+                                break;
                             case ADD_TO_QUEUE:
                                 itemsToAddToQueue.add(item);
                                 break;
                             default:
                                 break;
                         }
+                    }
+                }
+            }
+
+            if (newestInboxItem != null) {
+                // Only keep the newest episode of this feed in the inbox
+                for (FeedItem feedItem : savedFeed.getItems()) {
+                    if (feedItem != newestInboxItem && feedItem.isNew()) {
+                        feedItem.setPlayed(false);
                     }
                 }
             }
@@ -230,6 +248,15 @@ public abstract class FeedDatabaseWriter {
         }
 
         return resultFeed;
+    }
+
+    private static boolean isNewer(FeedItem item, FeedItem other) {
+        if (item.getPubDate() == null) {
+            return true; // Items without date get the current date when saved
+        } else if (other.getPubDate() == null) {
+            return false;
+        }
+        return item.getPubDate().after(other.getPubDate());
     }
 
     private static String duplicateEpisodeDetails(FeedItem item) {
