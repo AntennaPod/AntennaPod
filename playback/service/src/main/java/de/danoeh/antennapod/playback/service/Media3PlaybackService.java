@@ -15,6 +15,7 @@ import androidx.media3.common.DeviceInfo;
 import androidx.media3.common.ForwardingPlayer;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
+import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.common.util.Util;
@@ -183,7 +184,8 @@ public class Media3PlaybackService extends MediaLibraryService {
 
             @Override
             public void setPlaybackSpeed(float speed) {
-                super.setPlaybackSpeed(speed);
+                float pitch = UserPreferences.isPitchCorrection() ? 1.0f : speed;
+                super.setPlaybackParameters(new PlaybackParameters(speed, pitch));
                 PlaybackPreferences.setCurrentlyPlayingTemporaryPlaybackSpeed(speed);
                 EventBus.getDefault().post(new SpeedChangedEvent(speed));
             }

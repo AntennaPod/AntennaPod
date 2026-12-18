@@ -121,6 +121,7 @@ public abstract class UserPreferences {
     // Mediaplayer
     private static final String PREF_PLAYBACK_SPEED = "prefPlaybackSpeed";
     public static final String PREF_PLAYBACK_SKIP_SILENCE = "prefSkipSilence";
+    private static final String PREF_PLAYBACK_PITCH_CORRECTION = "prefPitchCorrection";
     private static final String PREF_FAST_FORWARD_SECS = "prefFastForwardSecs";
     private static final String PREF_REWIND_SECS = "prefRewindSecs";
     private static final String PREF_QUEUE_LOCKED = "prefQueueLocked";
@@ -456,6 +457,10 @@ public abstract class UserPreferences {
         return prefs.getBoolean(PREF_PLAYBACK_SKIP_SILENCE, false);
     }
 
+    public static boolean isPitchCorrection() {
+        return prefs.getBoolean(PREF_PLAYBACK_PITCH_CORRECTION, true);
+    }
+
     public static List<Float> getPlaybackSpeedArray() {
         return readPlaybackSpeedArray(prefs.getString(PREF_PLAYBACK_SPEED_ARRAY, null));
     }
@@ -626,6 +631,10 @@ public abstract class UserPreferences {
 
     public static void setSkipSilence(boolean skipSilence) {
         prefs.edit().putBoolean(PREF_PLAYBACK_SKIP_SILENCE, skipSilence).apply();
+    }
+
+    public static void setPitchCorrection(boolean pitchCorrection) {
+        prefs.edit().putBoolean(PREF_PLAYBACK_PITCH_CORRECTION, pitchCorrection).apply();
     }
 
     public static void setPlaybackSpeedArray(List<Float> speeds) {
