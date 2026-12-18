@@ -67,7 +67,7 @@ public abstract class SelectableAdapter<T extends RecyclerView.ViewHolder> exten
             @Override
             public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
                 if (item.getItemId() == R.id.select_toggle) {
-                    boolean selectAll = selectedIds.size() != getItemCount();
+                    boolean selectAll = selectedIds.size() != getSelectableItemCount();
                     shouldSelectLazyLoadedItems = selectAll;
                     setSelected(0, getItemCount(), selectAll);
                     toggleSelectAllIcon(mode.getMenu());
@@ -179,8 +179,12 @@ public abstract class SelectableAdapter<T extends RecyclerView.ViewHolder> exten
         return selectedIds.size();
     }
 
+    protected int getSelectableItemCount() {
+        return getItemCount();
+    }
+
     private void toggleSelectAllIcon(Menu menu) {
-        boolean allSelected = selectedIds.size() == getItemCount();
+        boolean allSelected = selectedIds.size() == getSelectableItemCount();
         menu.findItem(R.id.select_toggle).setTitle(allSelected
                 ? R.string.deselect_all_label : R.string.select_all_label);
     }
@@ -189,7 +193,7 @@ public abstract class SelectableAdapter<T extends RecyclerView.ViewHolder> exten
         if (actionMode == null) {
             return;
         }
-        int totalCount = getItemCount();
+        int totalCount = getSelectableItemCount();
         int selectedCount = selectedIds.size();
         if (totalNumberOfItems != COUNT_AUTOMATICALLY) {
             totalCount = totalNumberOfItems;
