@@ -34,6 +34,7 @@ import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import de.danoeh.antennapod.ui.appstartintent.MainActivityStarter;
 import de.danoeh.antennapod.ui.common.IntentUtils;
+import de.danoeh.antennapod.ui.episodes.FavoriteAnimation;
 import de.danoeh.antennapod.ui.episodeslist.FeedItemMenuHandler;
 import de.danoeh.antennapod.ui.screen.chapter.ChaptersFragment;
 import de.danoeh.antennapod.ui.screen.playback.SleepTimerDialog;
@@ -287,6 +288,8 @@ public class Media3VideoPlayerActivity extends AppCompatActivity implements Tool
                     currentMedia = media;
                     FeedItemMenuHandler.onPrepareMenu(viewBinding.controlsView.getToolbar().getMenu(),
                              Collections.singletonList(currentMedia.getItem()));
+                    FavoriteAnimation.animateIfNewlyFavorite(viewBinding.controlsView.getToolbar(),
+                            R.id.remove_from_favorites_item, currentMedia.getItem());
                 });
     }
 
