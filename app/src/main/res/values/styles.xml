@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="PlaybackSpeedDialogTheme" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/PlaybackSpeedDialog</item>
+    </style>
+
+    <style name="PlaybackSpeedDialog" parent="MaterialAlertDialog.Material3">
+        <item name="backgroundInsetTop">10dp</item>
+        <item name="backgroundInsetBottom">10dp</item>
+    </style>
+</resources>
