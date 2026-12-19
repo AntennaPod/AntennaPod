@@ -33,7 +33,7 @@ public class FeedInfoFragmentTest {
     @Test
     public void testStatisticsClickBeforeFeedIsLoaded() {
         Feed feed = new Feed("http://example.com/feed", null, "Feed");
-        feed.setId(12345);
+        feed.setId(12345); // Does not exist, to simulate slow loading times
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> activityRule.getActivity()
                 .loadChildFragment(FeedInfoFragment.newInstance(feed)));
         waitForViewGlobally(withId(R.id.statisticsFragmentContainer), 5000);
