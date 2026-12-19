@@ -44,14 +44,6 @@
     </item>
 
     <item
-        android:id="@+id/open_feed_item"
-        android:icon="@drawable/ic_feed"
-        custom:showAsAction="collapseActionView"
-        android:title="@string/open_podcast"
-        android:visible="false">
-    </item>
-
-    <item
         android:id="@+id/visit_website_item"
         android:icon="@drawable/ic_web"
         custom:showAsAction="collapseActionView"
