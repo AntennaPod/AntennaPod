@@ -20,6 +20,7 @@ androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", versi
 androidx-documentfile = { module = "androidx.documentfile:documentfile", version = "1.1.0" }
 androidx-drawerlayout = { module = "androidx.drawerlayout:drawerlayout", version = "1.2.0" }
 androidx-fragment = { module = "androidx.fragment:fragment", version = "1.9.1" }
+androidx-graphics-shapes = { module = "androidx.graphics:graphics-shapes", version = "1.1.0" }
 androidx-gridlayout = { module = "androidx.gridlayout:gridlayout", version = "1.1.0" }
 androidx-media = { module = "androidx.media:media", version = "1.8.0" }
 androidx-media3-common = { module = "androidx.media3:media3-common", version.ref = "media3" }
