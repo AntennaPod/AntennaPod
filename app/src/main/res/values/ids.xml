@@ -8,7 +8,6 @@
     <item name="share_url_item" type="id"/>
     <item name="go_to_position_item" type="id"/>
     <item name="drag_handle" type="id"/>
-    <item name="skip_episode_item" type="id"/>
     <item name="move_to_top_item" type="id"/>
     <item name="move_to_bottom_item" type="id"/>
 
