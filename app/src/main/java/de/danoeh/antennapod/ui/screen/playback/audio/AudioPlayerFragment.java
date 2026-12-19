@@ -23,15 +23,12 @@ import androidx.viewpager2.widget.ViewPager2;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 
-import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.playback.service.PlaybackController;
 import de.danoeh.antennapod.playback.service.PlaybackServiceInterface;
 import de.danoeh.antennapod.playback.service.PlaybackServiceStarter;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
-import de.danoeh.antennapod.ui.appstartintent.MainActivityStarter;
-import de.danoeh.antennapod.ui.appstartintent.OnlineFeedviewActivityStarter;
 import de.danoeh.antennapod.ui.chapters.ChapterUtils;
 import de.danoeh.antennapod.ui.episodes.PlaybackSpeedUtils;
 import de.danoeh.antennapod.ui.episodes.TimeSpeedConverter;
@@ -479,7 +476,6 @@ public class AudioPlayerFragment extends Fragment implements
     }
 
     public void setupOptionsMenu() {
-        toolbar.getMenu().findItem(R.id.open_feed_item).setVisible(true);
         FeedItemMenuHandler.onPrepareMenu(toolbar.getMenu(),
                 Collections.singletonList(currentMedia.getItem()));
         FavoriteAnimation.animateIfNewlyFavorite(toolbar, R.id.remove_from_favorites_item, currentMedia.getItem());
@@ -505,24 +501,8 @@ public class AudioPlayerFragment extends Fragment implements
             new TranscriptDialogFragment().show(
                     getActivity().getSupportFragmentManager(), TranscriptDialogFragment.TAG);
             return true;
-        } else if (itemId == R.id.open_feed_item) {
-            if (feedItem != null) {
-                openFeed(feedItem.getFeed());
-            }
-            return true;
         }
         return false;
-    }
-
-    private void openFeed(Feed feed) {
-        if (feed == null) {
-            return;
-        }
-        if (feed.getState() == Feed.STATE_NOT_SUBSCRIBED) {
-            startActivity(new OnlineFeedviewActivityStarter(getContext(), feed.getDownloadUrl()).getIntent());
-        } else {
-            new MainActivityStarter(getContext()).withOpenFeed(feed.getId()).withClearTop().start();
-        }
     }
 
     public void updateVideoPlayer() {

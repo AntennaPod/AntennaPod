@@ -61,10 +61,4 @@
         android:title="@string/share_label">
     </item>
 
-    <item
-        android:id="@+id/open_podcast"
-        custom:showAsAction="collapseActionView"
-        android:title="@string/open_podcast">
-    </item>
-
 </menu>

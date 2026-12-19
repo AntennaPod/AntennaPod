@@ -32,7 +32,6 @@ import de.danoeh.antennapod.playback.service.PlaybackController;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
-import de.danoeh.antennapod.ui.appstartintent.MainActivityStarter;
 import de.danoeh.antennapod.ui.common.IntentUtils;
 import de.danoeh.antennapod.ui.episodes.FavoriteAnimation;
 import de.danoeh.antennapod.ui.episodeslist.FeedItemMenuHandler;
@@ -322,9 +321,6 @@ public class Media3VideoPlayerActivity extends AppCompatActivity implements Tool
             DBWriter.addFavoriteItems(Collections.singletonList(currentMedia.getItem()));
         } else if (item.getItemId() == R.id.remove_from_favorites_item) {
             DBWriter.removeFavoriteItems(Collections.singletonList(currentMedia.getItem()));
-        } else if (item.getItemId() == R.id.open_feed_item) {
-            new MainActivityStarter(this).withOpenFeed(currentMedia.getItem().getFeedId())
-                    .withClearTop().start();
         } else if (item.getItemId() == R.id.visit_website_item) {
             IntentUtils.openInBrowser(this, getWebsiteLinkWithFallback(currentMedia));
         } else if (item.getItemId() == R.id.share_item) {
