@@ -24,6 +24,7 @@ import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.event.FeedItemEvent;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.storage.database.DBReader;
+import de.danoeh.antennapod.ui.episodes.FavoriteAnimation;
 import de.danoeh.antennapod.ui.episodeslist.FeedItemMenuHandler;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
@@ -160,6 +161,7 @@ public class ItemPagerFragment extends Fragment implements MaterialToolbar.OnMen
             FeedItemMenuHandler.onPrepareMenu(toolbar.getMenu(), Collections.singletonList(item),
                     R.id.mark_read_item, R.id.visit_website_item);
         }
+        FavoriteAnimation.animateIfNewlyFavorite(toolbar, R.id.remove_from_favorites_item, item);
     }
 
     @Override
