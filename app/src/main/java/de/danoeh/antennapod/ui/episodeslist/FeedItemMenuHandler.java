@@ -3,7 +3,6 @@ package de.danoeh.antennapod.ui.episodeslist;
 import android.content.Context;
 import android.os.Handler;
 import android.util.Log;
-import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 
@@ -25,13 +24,11 @@ import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import de.danoeh.antennapod.playback.service.PlaybackController;
 import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.ui.common.IntentUtils;
-import de.danoeh.antennapod.playback.service.PlaybackStatus;
 import de.danoeh.antennapod.ui.share.ShareUtils;
 import de.danoeh.antennapod.ui.share.ShareDialog;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedMedia;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
-import de.danoeh.antennapod.ui.appstartintent.MediaButtonStarter;
 import de.danoeh.antennapod.ui.view.LocalDeleteModal;
 import org.greenrobot.eventbus.EventBus;
 
@@ -58,7 +55,6 @@ public class FeedItemMenuHandler {
         if (menu == null || selectedItems == null || selectedItems.isEmpty() || selectedItems.get(0) == null) {
             return false;
         }
-        boolean canSkip = false;
         boolean canRemoveFromQueue = false;
         boolean canAddToQueue = false;
         boolean canVisitWebsite = false;
@@ -78,7 +74,6 @@ public class FeedItemMenuHandler {
             final boolean hasMedia = item.getMedia() != null;
             final boolean isDownloading = hasMedia
                     && DownloadServiceInterface.get().isDownloadingEpisode(item.getMedia().getDownloadUrl());
-            canSkip |= hasMedia && PlaybackStatus.isPlaying(item.getMedia());
             canRemoveFromQueue |= item.isTagged(FeedItem.TAG_QUEUE);
             canAddToQueue |= hasMedia && !item.isTagged(FeedItem.TAG_QUEUE);
             canVisitWebsite |= !item.getFeed().isLocalFeed() && ShareUtils.hasLinkToShare(item);
@@ -105,7 +100,6 @@ public class FeedItemMenuHandler {
             }
         }
 
-        setItemVisibility(menu, R.id.skip_episode_item, canSkip);
         setItemVisibility(menu, R.id.remove_from_queue_item, canRemoveFromQueue);
         setItemVisibility(menu, R.id.add_to_queue_item, canAddToQueue);
         setItemVisibility(menu, R.id.visit_website_item, canVisitWebsite);
@@ -183,9 +177,7 @@ public class FeedItemMenuHandler {
                                             @NonNull FeedItem selectedItem) {
 
         @NonNull Context context = fragment.requireContext();
-        if (menuItemId == R.id.skip_episode_item) {
-            context.sendBroadcast(MediaButtonStarter.createIntent(context, KeyEvent.KEYCODE_MEDIA_NEXT));
-        } else if (menuItemId == R.id.remove_item) {
+        if (menuItemId == R.id.remove_item) {
             LocalDeleteModal.showLocalFeedDeleteWarningIfNecessary(context, Arrays.asList(selectedItem),
                     () -> DBWriter.deleteFeedMediaOfItem(context, selectedItem.getMedia()));
         } else if (menuItemId == R.id.remove_inbox_item) {
