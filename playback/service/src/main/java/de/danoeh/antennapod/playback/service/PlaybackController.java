@@ -16,7 +16,8 @@ import java.util.concurrent.ExecutionException;
  */
 public abstract class PlaybackController {
 
-    public static void bindToMedia3Service(Context context, Consumer<MediaController> consumer) {
+    public static ListenableFuture<MediaController> bindToMedia3Service(Context context,
+                                                                        Consumer<MediaController> consumer) {
         SessionToken sessionToken = new SessionToken(context,
                 new ComponentName(context, Media3PlaybackService.class));
         ListenableFuture<MediaController> controllerFuture =
@@ -34,6 +35,6 @@ public abstract class PlaybackController {
                 }
             }
         }, MoreExecutors.directExecutor());
-
+        return controllerFuture;
     }
 }
