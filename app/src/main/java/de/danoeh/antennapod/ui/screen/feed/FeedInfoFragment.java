@@ -101,9 +101,14 @@ public class FeedInfoFragment extends Fragment implements MaterialToolbar.OnMenu
         getParentFragmentManager().beginTransaction().replace(R.id.statisticsFragmentContainer,
                         FeedStatisticsFragment.newInstance(feedId, false), "feed_statistics_fragment")
                 .commitAllowingStateLoss();
-        viewBinding.statisticsFragmentContainer.setOnClickListener(v ->
-                FeedStatisticsDialogFragment.newInstance(feedId, feed.getTitle())
-                        .show(getChildFragmentManager().beginTransaction(), "FeedStatistics"));
+        viewBinding.statisticsFragmentContainer.setOnClickListener(v -> {
+            if (feed == null) {
+                EventBus.getDefault().post(new MessageEvent(getString(R.string.please_wait_for_data)));
+                return;
+            }
+            FeedStatisticsDialogFragment.newInstance(feedId, feed.getTitle())
+                    .show(getChildFragmentManager().beginTransaction(), "FeedStatistics");
+        });
 
         viewBinding.statisticsButton.setOnClickListener(view -> {
             ((MainActivity) getActivity()).loadChildFragment(new StatisticsFragment());
