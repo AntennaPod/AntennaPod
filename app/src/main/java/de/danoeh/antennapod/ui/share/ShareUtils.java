@@ -73,7 +73,7 @@ public class ShareUtils {
      * users are not confused by a URL that looks like it contains another URL.
      */
     private static String obfuscateUrl(String url) {
-        return Uri.encode(url).replace("htt", "%68%74%74");
+        return Uri.encode(url).replace("htt", "%68%74%74").replace(".", "%2E");
     }
 
     public static boolean hasLinkToShare(FeedItem item) {
