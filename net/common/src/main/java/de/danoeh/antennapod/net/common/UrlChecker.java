@@ -32,6 +32,7 @@ public final class UrlChecker {
     private static final String AP_SUBSCRIBE = "antennapod-subscribe://";
     private static final String AP_SUBSCRIBE_DEEPLINK = "antennapod.org/deeplink/subscribe";
     private static final String AP_EPISODE_DEEPLINK = "antennapod.org/deeplink/episode";
+    private static final String AP_SUBSCRIBE_EPISODE = "antennapod-subscribe://episode";
 
     public static boolean isValidUrl(String url) {
         String lowerCaseUrl = url.toLowerCase(Locale.ROOT);
@@ -72,12 +73,12 @@ public final class UrlChecker {
         } else if (lowerCaseUrl.startsWith("itpc")) {
             Log.d(TAG, "Replacing itpc:// with http://");
             return prepareUrl(url.substring("itpc://".length()));
+        } else if (isEpisodeDeeplink(url)) {
+            String query = Uri.parse(url).getQueryParameter("url");
+            return query == null ? url : prepareUrl(query);
         } else if (lowerCaseUrl.startsWith(AP_SUBSCRIBE)) {
             Log.d(TAG, "Removing antennapod-subscribe://");
             return prepareUrl(url.substring(AP_SUBSCRIBE.length()));
-        } else if (lowerCaseUrl.contains(AP_EPISODE_DEEPLINK)) {
-            String query = Uri.parse(url).getQueryParameter("url");
-            return query == null ? url : prepareUrl(query);
         } else if (lowerCaseUrl.contains(AP_SUBSCRIBE_DEEPLINK)) {
             Log.d(TAG, "Removing " + AP_SUBSCRIBE_DEEPLINK);
             String query = Uri.parse(url).getQueryParameter("url");
@@ -98,9 +99,15 @@ public final class UrlChecker {
 
     public static boolean isDeeplinkWithoutUrl(String url) {
         String lowerCaseUrl = url.toLowerCase(Locale.ROOT);
-        return (lowerCaseUrl.contains(AP_SUBSCRIBE_DEEPLINK)
-                || lowerCaseUrl.contains(AP_EPISODE_DEEPLINK))
+        return (lowerCaseUrl.contains(AP_SUBSCRIBE_DEEPLINK) || isEpisodeDeeplink(url))
                 && Uri.parse(url).getQueryParameter("url") == null;
+    }
+
+    public static boolean isEpisodeDeeplink(String url) {
+        String lowerCaseUrl = url.toLowerCase(Locale.ROOT);
+        return lowerCaseUrl.contains(AP_EPISODE_DEEPLINK)
+                || lowerCaseUrl.equals(AP_SUBSCRIBE_EPISODE) // In case the parameters got lost
+                || lowerCaseUrl.startsWith(AP_SUBSCRIBE_EPISODE + "?");
     }
 
     /**

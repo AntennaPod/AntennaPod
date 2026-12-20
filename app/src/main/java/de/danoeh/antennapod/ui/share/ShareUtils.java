@@ -36,10 +36,8 @@ public class ShareUtils {
     }
 
     public static void shareFeedLink(Context context, Feed feed) {
-        String feedurl = URLEncoder.encode(feed.getDownloadUrl());
-        feedurl = feedurl.replace("htt", "%68%74%74"); // To not confuse users by having a url inside a url
         String text = feed.getTitle() + "\n\n"
-                + "https://antennapod.org/deeplink/subscribe/?url=" + feedurl
+                + "https://antennapod.org/deeplink/subscribe/?url=" + obfuscateUrl(feed.getDownloadUrl())
                 + "&title=" + URLEncoder.encode(feed.getTitle());
         shareLink(context, text);
     }
@@ -48,19 +46,35 @@ public class ShareUtils {
      * Creates an AntennaPod deep link that opens the shared episode preview.
      * The feed URL is required because episode identifiers are only unique within a feed.
      */
-    public static String getEpisodeDeepLink(FeedItem item) {
-        Uri.Builder builder = Uri.parse("https://antennapod.org/deeplink/episode").buildUpon()
-                .appendQueryParameter("url", item.getFeed().getDownloadUrl());
+    public static String getEpisodeDeepLink(FeedItem item, boolean withPosition) {
+        String link = "https://antennapod.org/deeplink/episode?url=" + obfuscateUrl(item.getFeed().getDownloadUrl());
+        if (item.getFeed().getTitle() != null) {
+            link += "&title=" + Uri.encode(item.getFeed().getTitle());
+        }
         if (item.getItemIdentifier() != null) {
-            builder.appendQueryParameter("eGuid", item.getItemIdentifier());
+            link += "&eGuid=" + Uri.encode(item.getItemIdentifier());
         }
         if (item.getTitle() != null) {
-            builder.appendQueryParameter("eTitle", item.getTitle());
+            link += "&eTitle=" + Uri.encode(item.getTitle());
         }
         if (item.getPubDate() != null) {
-            builder.appendQueryParameter("eDate", Long.toString(item.getPubDate().getTime()));
+            link += "&eDate=" + item.getPubDate().getTime();
         }
-        return builder.build().toString();
+        if (item.getMedia() != null && item.getMedia().getDownloadUrl() != null) {
+            link += "&eMedia=" + obfuscateUrl(item.getMedia().getDownloadUrl());
+            if (withPosition) {
+                link += "&eTime=" + item.getMedia().getPosition() / 1000;
+            }
+        }
+        return link;
+    }
+
+    /**
+     * Encodes a URL for use as a query parameter, hiding its scheme so that
+     * users are not confused by a URL that looks like it contains another URL.
+     */
+    private static String obfuscateUrl(String url) {
+        return Uri.encode(url).replace("htt", "%68%74%74");
     }
 
     public static boolean hasLinkToShare(FeedItem item) {
@@ -95,7 +109,7 @@ public class ShareUtils {
         }
 
         text += "\n\n" + context.getResources().getString(R.string.share_dialog_episode_deeplink) + ": ";
-        text += getEpisodeDeepLink(item);
+        text += getEpisodeDeepLink(item, withPosition);
 
         if (item.getMedia() != null && item.getMedia().getDownloadUrl() != null) {
             if (!abbreviate) {
