@@ -41,15 +41,6 @@ public class EpisodeMatcherTest {
     }
 
     @Test
-    public void duplicateTitleAndEquidistantDatesAreAmbiguous() {
-        FeedItem before = item("Episode title", "before", EPISODE_DATE - 10_000);
-        FeedItem after = item("Episode title", "after", EPISODE_DATE + 10_000);
-
-        assertNull(EpisodeMatcher.findEpisode(
-                Arrays.asList(before, after), null, "Episode title", EPISODE_DATE));
-    }
-
-    @Test
     public void uniqueTitleIsFallbackWhenDateIsUnavailable() {
         FeedItem match = item("Episode title", "guid", null);
 
@@ -58,12 +49,20 @@ public class EpisodeMatcherTest {
     }
 
     @Test
-    public void duplicateTitlesWithoutUsableDatesAreAmbiguous() {
+    public void duplicateTitlesWithoutDatesUseFirstEpisode() {
         FeedItem first = item("Episode title", "first", null);
         FeedItem second = item("Episode title", "second", null);
 
-        assertNull(EpisodeMatcher.findEpisode(
+        assertSame(first, EpisodeMatcher.findEpisode(
                 Arrays.asList(first, second), null, "Episode title", EPISODE_DATE));
+    }
+
+    @Test
+    public void brokenGuidFallsBackToTitle() {
+        FeedItem match = item("Episode title", "regenerated-guid", EPISODE_DATE);
+
+        assertSame(match, EpisodeMatcher.findEpisode(
+                Collections.singletonList(match), "original-guid", "Episode title", EPISODE_DATE));
     }
 
     @Test

@@ -52,7 +52,7 @@ public class ShareUtils {
             link += "&title=" + Uri.encode(item.getFeed().getTitle());
         }
         if (item.getItemIdentifier() != null) {
-            link += "&eGuid=" + Uri.encode(item.getItemIdentifier());
+            link += "&eGuid=" + obfuscateUrl(item.getItemIdentifier());
         }
         if (item.getTitle() != null) {
             link += "&eTitle=" + Uri.encode(item.getTitle());
@@ -109,7 +109,12 @@ public class ShareUtils {
         }
 
         text += "\n\n" + context.getResources().getString(R.string.share_dialog_episode_deeplink) + ": ";
-        text += getEpisodeDeepLink(item, withPosition);
+        String deepLink = getEpisodeDeepLink(item, withPosition);
+        if (abbreviate && deepLink.length() > ABBREVIATE_MAX_LENGTH) {
+            text += deepLink.substring(0, ABBREVIATE_MAX_LENGTH) + "…";
+        } else {
+            text += deepLink;
+        }
 
         if (item.getMedia() != null && item.getMedia().getDownloadUrl() != null) {
             if (!abbreviate) {

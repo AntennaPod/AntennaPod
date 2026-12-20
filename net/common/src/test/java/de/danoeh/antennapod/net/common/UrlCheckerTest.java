@@ -226,6 +226,38 @@ public class UrlCheckerTest {
     }
 
     @Test
+    public void testExtractEpisodeDeeplinkFromShareText() {
+        final String deepLink = "https://antennapod.org/deeplink/episode?url=%68%74%74ps%3A%2F%2Fexample.org%2Ffeed"
+                + "&eTitle=Episode%3A%20One";
+        final String text = "Podcast: Episode: One\n\nAntennaPod episode link: " + deepLink
+                + "\n\nMedia file: https://example.org/episode.mp3";
+
+        String extracted = UrlChecker.extractDeeplink(text);
+        assertEquals(deepLink, extracted);
+        assertTrue(UrlChecker.isEpisodeDeeplink(extracted));
+        assertFalse(UrlChecker.isDeeplinkWithoutUrl(extracted));
+        assertEquals("https://example.org/feed", UrlChecker.prepareUrl(extracted));
+    }
+
+    @Test
+    public void testExtractSubscribeDeeplinkFromShareText() {
+        final String deepLink = "https://antennapod.org/deeplink/subscribe/?url=%68%74%74ps%3A%2F%2Fexample.org%2Ffeed"
+                + "&title=Podcast%3A+Title";
+        final String text = "Podcast: Title\n\n" + deepLink;
+
+        String extracted = UrlChecker.extractDeeplink(text);
+        assertEquals(deepLink, extracted);
+        assertFalse(UrlChecker.isDeeplinkWithoutUrl(extracted));
+        assertEquals("https://example.org/feed", UrlChecker.prepareUrl(extracted));
+    }
+
+    @Test
+    public void testExtractDeeplinkKeepsOtherText() {
+        assertEquals("https://example.org/feed", UrlChecker.extractDeeplink("https://example.org/feed"));
+        assertEquals("Podcast: Title", UrlChecker.extractDeeplink("Podcast: Title"));
+    }
+
+    @Test
     public void testAntennaPodEpisodeSchemeDeeplink() {
         final String feed = "https://example.org/podcast.rss";
         final String deepLink = "antennapod-subscribe://episode?url="

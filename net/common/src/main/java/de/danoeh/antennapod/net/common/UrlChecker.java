@@ -12,6 +12,8 @@ import java.net.URLDecoder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Provides methods for checking and editing a URL.
@@ -33,6 +35,16 @@ public final class UrlChecker {
     private static final String AP_SUBSCRIBE_DEEPLINK = "antennapod.org/deeplink/subscribe";
     private static final String AP_EPISODE_DEEPLINK = "antennapod.org/deeplink/episode";
     private static final String AP_SUBSCRIBE_EPISODE = "antennapod-subscribe://episode";
+    private static final Pattern AP_DEEPLINK_IN_TEXT = Pattern.compile(
+            "https?://(www\\.)?antennapod\\.org/deeplink/\\S+", Pattern.CASE_INSENSITIVE);
+
+    public static String extractDeeplink(String text) {
+        if (text == null) {
+            return null;
+        }
+        Matcher matcher = AP_DEEPLINK_IN_TEXT.matcher(text);
+        return matcher.find() ? matcher.group() : text;
+    }
 
     public static boolean isValidUrl(String url) {
         String lowerCaseUrl = url.toLowerCase(Locale.ROOT);
