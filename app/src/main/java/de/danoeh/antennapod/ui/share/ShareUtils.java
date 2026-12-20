@@ -9,7 +9,6 @@ import androidx.annotation.NonNull;
 import androidx.core.app.ShareCompat;
 import androidx.core.content.FileProvider;
 
-import de.danoeh.antennapod.ui.common.Converter;
 import java.io.File;
 import java.net.URLEncoder;
 
@@ -91,44 +90,12 @@ public class ShareUtils {
             text += item.getTitle();
         }
 
-        if (item.getMedia() != null && withPosition) {
-            text += "\n" + context.getResources().getString(R.string.share_starting_position_label) + ": ";
-            text +=  Converter.getDurationStringLong(item.getMedia().getPosition());
-        }
-
-        if (hasLinkToShare(item)) {
-            if (!abbreviate) {
-                text += "\n";
-            }
-            text +=  "\n" + context.getResources().getString(R.string.share_dialog_episode_website_label) + ": ";
-            if (abbreviate && item.getLinkWithFallback().length() > ABBREVIATE_MAX_LENGTH) {
-                text += item.getLinkWithFallback().substring(0, ABBREVIATE_MAX_LENGTH) + "…";
-            } else {
-                text += item.getLinkWithFallback();
-            }
-        }
-
-        text += "\n\n" + context.getResources().getString(R.string.share_dialog_episode_deeplink) + ": ";
+        text += "\n\n";
         String deepLink = getEpisodeDeepLink(item, withPosition);
         if (abbreviate && deepLink.length() > ABBREVIATE_MAX_LENGTH) {
             text += deepLink.substring(0, ABBREVIATE_MAX_LENGTH) + "…";
         } else {
             text += deepLink;
-        }
-
-        if (item.getMedia() != null && item.getMedia().getDownloadUrl() != null) {
-            if (!abbreviate) {
-                text += "\n";
-            }
-            text += "\n" + context.getResources().getString(R.string.share_dialog_media_file_label) + ": ";
-            if (abbreviate && item.getMedia().getDownloadUrl().length() > ABBREVIATE_MAX_LENGTH) {
-                text += item.getMedia().getDownloadUrl().substring(0, ABBREVIATE_MAX_LENGTH) + "…";
-            } else {
-                text += item.getMedia().getDownloadUrl();
-            }
-            if (withPosition) {
-                text += "#t=" + item.getMedia().getPosition() / 1000;
-            }
         }
         return text;
     }

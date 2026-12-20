@@ -90,6 +90,7 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
     private String episodeTitle;
     private Long episodeDate;
     private boolean feedDownloaded = false;
+    private Feed refreshedFeed;
     private Downloader downloader;
     private String username = null;
     private String password = null;
@@ -111,6 +112,12 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
         viewBinding.transparentBackground.setOnClickListener(v -> finish());
         viewBinding.card.setOnClickListener(null);
         viewBinding.card.setCardBackgroundColor(ThemeUtils.getColorFromAttr(this, R.attr.colorSurface));
+
+        if (savedInstanceState != null
+                && getSupportFragmentManager().findFragmentById(R.id.fragmentContainer) != null) {
+            viewBinding.progressBar.setVisibility(View.GONE);
+            return;
+        }
 
         String feedUrl = null;
         if (getIntent().hasExtra(ARG_FEEDURL)) {
@@ -302,7 +309,9 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
     }
 
     private void checkDownloadResult(@NonNull DownloadResult status, String destination) {
-        if (status.isSuccessful()) {
+        if (!status.isSuccessful() && refreshedFeed != null) {
+            openFeedWithoutEpisode(refreshedFeed);
+        } else if (status.isSuccessful()) {
             parseFeed(destination);
         } else if (status.getReason() == DownloadError.ERROR_UNAUTHORIZED) {
             if (!isFinishing() && !isPaused) {
@@ -357,6 +366,10 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
             }
         }, error -> {
             error.printStackTrace();
+            if (refreshedFeed != null) {
+                openFeedWithoutEpisode(refreshedFeed);
+                return;
+            }
             if (error instanceof UnsupportedFeedtypeException
                     && "html".equalsIgnoreCase(((UnsupportedFeedtypeException) error).getRootElement())) {
                 if (getIntent().getBooleanExtra(ARG_WAS_MANUAL_URL, false)) {
@@ -420,7 +433,7 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
                     FeedItem item = result.second;
                     boolean subscribed = feed.getState() != Feed.STATE_NOT_SUBSCRIBED;
                     if (item == null) {
-                        handleMissingEpisode(feed, subscribed);
+                        handleMissingEpisode(feed);
                     } else if (!subscribed) {
                         showFeedFragment(feedId);
                         getSupportFragmentManager()
@@ -440,12 +453,19 @@ public class OnlineFeedViewActivity extends AppCompatActivity {
                 });
     }
 
-    private void handleMissingEpisode(Feed feed, boolean subscribed) {
+    private void handleMissingEpisode(Feed feed) {
         if (!feedDownloaded && episodeDate != null && episodeDate > feed.getLastRefreshAttempt()) {
             username = feed.getPreferences().getUsername();
             password = feed.getPreferences().getPassword();
+            refreshedFeed = feed;
             startFeedDownload(feed.getDownloadUrl());
-        } else if (subscribed) {
+        } else {
+            openFeedWithoutEpisode(feed);
+        }
+    }
+
+    private void openFeedWithoutEpisode(Feed feed) {
+        if (feed.getState() != Feed.STATE_NOT_SUBSCRIBED) {
             openFeed(feed.getId());
         } else {
             showFeedFragment(feed.getId());
