@@ -13,9 +13,6 @@ import androidx.fragment.app.Fragment;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
 import androidx.viewpager2.widget.ViewPager2;
 
-import de.danoeh.antennapod.model.feed.Feed;
-import de.danoeh.antennapod.ui.appstartintent.MainActivityStarter;
-import de.danoeh.antennapod.ui.appstartintent.OnlineFeedviewActivityStarter;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
@@ -24,6 +21,7 @@ import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.event.FeedItemEvent;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.storage.database.DBReader;
+import de.danoeh.antennapod.ui.episodes.FavoriteAnimation;
 import de.danoeh.antennapod.ui.episodeslist.FeedItemMenuHandler;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
@@ -160,14 +158,11 @@ public class ItemPagerFragment extends Fragment implements MaterialToolbar.OnMen
             FeedItemMenuHandler.onPrepareMenu(toolbar.getMenu(), Collections.singletonList(item),
                     R.id.mark_read_item, R.id.visit_website_item);
         }
+        FavoriteAnimation.animateIfNewlyFavorite(toolbar, R.id.remove_from_favorites_item, item);
     }
 
     @Override
     public boolean onMenuItemClick(MenuItem menuItem) {
-        if (menuItem.getItemId() == R.id.open_podcast) {
-            openPodcast();
-            return true;
-        }
         return FeedItemMenuHandler.onMenuItemClicked(this, menuItem.getItemId(), item);
     }
 
@@ -183,17 +178,6 @@ public class ItemPagerFragment extends Fragment implements MaterialToolbar.OnMen
                 refreshToolbarState();
                 return;
             }
-        }
-    }
-
-    private void openPodcast() {
-        if (item == null) {
-            return;
-        }
-        if (item.getFeed().getState() == Feed.STATE_NOT_SUBSCRIBED) {
-            startActivity(new OnlineFeedviewActivityStarter(getContext(), item.getFeed().getDownloadUrl()).getIntent());
-        } else {
-            new MainActivityStarter(getContext()).withOpenFeed(item.getFeedId()).withClearTop().start();
         }
     }
 

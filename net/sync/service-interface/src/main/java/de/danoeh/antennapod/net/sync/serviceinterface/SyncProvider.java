@@ -2,7 +2,7 @@ package de.danoeh.antennapod.net.sync.serviceinterface;
 
 import java.util.List;
 
-public interface ISyncService {
+public interface SyncProvider {
 
     void login() throws SyncServiceException;
 

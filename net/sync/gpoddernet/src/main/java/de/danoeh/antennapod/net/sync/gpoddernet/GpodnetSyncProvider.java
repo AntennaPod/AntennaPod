@@ -7,8 +7,8 @@ import androidx.annotation.NonNull;
 import de.danoeh.antennapod.net.sync.HostnameParser;
 import de.danoeh.antennapod.net.sync.serviceinterface.EpisodeAction;
 import de.danoeh.antennapod.net.sync.serviceinterface.EpisodeActionChanges;
-import de.danoeh.antennapod.net.sync.serviceinterface.ISyncService;
 import de.danoeh.antennapod.net.sync.serviceinterface.SubscriptionChanges;
+import de.danoeh.antennapod.net.sync.serviceinterface.SyncProvider;
 import de.danoeh.antennapod.net.sync.serviceinterface.SyncServiceException;
 import de.danoeh.antennapod.net.sync.serviceinterface.UploadChangesResponse;
 import org.json.JSONArray;
@@ -43,8 +43,8 @@ import okhttp3.ResponseBody;
 /**
  * Communicates with the gpodder.net service.
  */
-public class GpodnetService implements ISyncService {
-    public static final String TAG = "GpodnetService";
+public class GpodnetSyncProvider implements SyncProvider {
+    public static final String TAG = "GpodnetSyncProvider";
     private static final String DEFAULT_BASE_HOST = "gpodder.net";
     private static final int UPLOAD_BULK_SIZE = 30;
     private static final MediaType TEXT = MediaType.parse("plain/text; charset=utf-8");
@@ -60,8 +60,8 @@ public class GpodnetService implements ISyncService {
 
     private final OkHttpClient httpClient;
 
-    public GpodnetService(OkHttpClient httpClient, String baseHostUrl,
-                          String deviceId, String username, String password)  {
+    public GpodnetSyncProvider(OkHttpClient httpClient, String baseHostUrl,
+                               String deviceId, String username, String password)  {
         this.httpClient = httpClient;
         this.deviceId = deviceId;
         this.username = username;

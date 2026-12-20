@@ -63,6 +63,7 @@ fun EpisodeListScreen(uiState: EpisodeListUiState, onOpenEpisodeDetail: (FeedIte
         items(episodes!!) { episode ->
             ListItem(
                 text = episode.title ?: "",
+                progress = uiState.downloadProgress[episode.id],
                 onClick = { onOpenEpisodeDetail(episode) }
             )
         }

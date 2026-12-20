@@ -1,6 +1,5 @@
 package de.danoeh.antennapod.ui.glide;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.util.Log;
 
@@ -25,9 +24,7 @@ import java.nio.ByteBuffer;
  */
 @GlideModule
 public class ApGlideModule extends AppGlideModule {
-    private static final String TAG = "ApGlideModule";
     private static final long MEGABYTES = 1024 * 1024;
-    private static final long GIGABYTES = 1024 * 1024 * 1024;
 
     @Override
     public void applyOptions(@NonNull Context context, @NonNull GlideBuilder builder) {
@@ -35,11 +32,7 @@ public class ApGlideModule extends AppGlideModule {
                 .format(DecodeFormat.PREFER_ARGB_8888)
                 .diskCacheStrategy(DiskCacheStrategy.ALL));
         builder.setLogLevel(Log.WARN);
-        @SuppressLint("UsableSpace")
-        long spaceAvailable = context.getCacheDir().getUsableSpace();
-        long imageCacheSize = (spaceAvailable > 2 * GIGABYTES) ? (250 * MEGABYTES) : (50 * MEGABYTES);
-        Log.d(TAG, "Free space on cache dir: " + spaceAvailable + ", using image cache size: " + imageCacheSize);
-        builder.setDiskCache(new InternalCacheDiskCacheFactory(context, imageCacheSize));
+        builder.setDiskCache(new InternalCacheDiskCacheFactory(context, 250 * MEGABYTES));
     }
 
     @Override

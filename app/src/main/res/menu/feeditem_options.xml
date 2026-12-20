@@ -3,12 +3,6 @@
       xmlns:custom="http://schemas.android.com/apk/res-auto">
 
     <item
-        android:id="@id/skip_episode_item"
-        android:title="@string/skip_episode_label"
-        custom:showAsAction="collapseActionView">
-    </item>
-
-    <item
         android:id="@+id/remove_inbox_item"
         custom:showAsAction="collapseActionView"
         android:title="@string/remove_inbox_label" />
@@ -38,11 +32,16 @@
     <item
         android:id="@+id/add_to_favorites_item"
         android:menuCategory="container"
+        android:icon="@drawable/ic_star_border"
+        custom:showAsAction="always"
         android:title="@string/add_to_favorite_label" />
 
     <item
         android:id="@+id/remove_from_favorites_item"
         android:menuCategory="container"
+        android:icon="@drawable/ic_star"
+        android:visible="false"
+        custom:showAsAction="always"
         android:title="@string/remove_from_favorite_label" />
 
     <item
@@ -60,12 +59,6 @@
         android:id="@+id/share_item"
         android:menuCategory="container"
         android:title="@string/share_label">
-    </item>
-
-    <item
-        android:id="@+id/open_podcast"
-        custom:showAsAction="collapseActionView"
-        android:title="@string/open_podcast">
     </item>
 
 </menu>

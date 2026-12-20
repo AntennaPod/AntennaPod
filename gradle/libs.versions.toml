@@ -6,7 +6,7 @@ wear-compose = "1.6.0"
 compose = "1.7.5"
 lifecycle-runtime-compose = "2.8.7"
 glide = "4.16.0"
-okhttp = "4.12.0"
+okhttp = "5.4.0"
 espresso = "3.5.0"
 androidx-test = "1.5.0"
 
@@ -45,6 +45,7 @@ androidx-wear = { module = "androidx.wear:wear", version = "1.4.0" }
 androidx-wear-compose-foundation = { module = "androidx.wear.compose:compose-foundation", version.ref = "wear-compose" }
 androidx-wear-compose-material3 = { module = "androidx.wear.compose:compose-material3", version.ref = "wear-compose" }
 androidx-work-runtime = { module = "androidx.work:work-runtime", version = "2.11.2" }
+androidx-work-testing = { module = "androidx.work:work-testing", version = "2.11.2" }
 androidx-compose-ui = { module = "androidx.compose.ui:ui", version.ref = "compose" }
 androidx-compose-runtime = { module = "androidx.compose.runtime:runtime", version.ref = "compose" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle-runtime-compose" }

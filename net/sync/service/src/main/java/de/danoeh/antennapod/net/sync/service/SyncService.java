@@ -26,14 +26,14 @@ import de.danoeh.antennapod.net.common.AntennapodHttpClient;
 import de.danoeh.antennapod.net.common.RedirectChecker;
 import de.danoeh.antennapod.net.common.UrlChecker;
 import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
-import de.danoeh.antennapod.net.sync.gpoddernet.GpodnetService;
-import de.danoeh.antennapod.net.sync.nextcloud.NextcloudSyncService;
+import de.danoeh.antennapod.net.sync.gpoddernet.GpodnetSyncProvider;
+import de.danoeh.antennapod.net.sync.nextcloud.NextcloudSyncProvider;
 import de.danoeh.antennapod.net.sync.serviceinterface.EpisodeAction;
 import de.danoeh.antennapod.net.sync.serviceinterface.EpisodeActionChanges;
-import de.danoeh.antennapod.net.sync.serviceinterface.ISyncService;
 import de.danoeh.antennapod.net.sync.serviceinterface.SubscriptionChanges;
+import de.danoeh.antennapod.net.sync.serviceinterface.SyncProvider;
+import de.danoeh.antennapod.net.sync.serviceinterface.SyncProviderType;
 import de.danoeh.antennapod.net.sync.serviceinterface.SyncServiceException;
-import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationProvider;
 import de.danoeh.antennapod.net.sync.serviceinterface.UploadChangesResponse;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
@@ -65,7 +65,7 @@ public class SyncService extends Worker {
     @Override
     @NonNull
     public Result doWork() {
-        ISyncService activeSyncProvider = getActiveSyncProvider();
+        SyncProvider activeSyncProvider = getActiveSyncProvider();
         if (activeSyncProvider == null) {
             return Result.success();
         }
@@ -130,7 +130,8 @@ public class SyncService extends Worker {
 
     private boolean someFeedWasNotRefreshedYet() {
         for (Feed feed : DBReader.getFeedList()) {
-            if (feed.getPreferences().getKeepUpdated() && feed.getLastRefreshAttempt() == 0) {
+            if (feed.getState() == Feed.STATE_SUBSCRIBED && feed.getPreferences().getKeepUpdated()
+                    && feed.getLastRefreshAttempt() == 0) {
                 return true;
             }
         }
@@ -141,7 +142,7 @@ public class SyncService extends Worker {
         return currentlyActive;
     }
 
-    private void syncSubscriptions(ISyncService syncServiceImpl) throws SyncServiceException {
+    private void syncSubscriptions(SyncProvider syncServiceImpl) throws SyncServiceException {
         final long lastSync = SynchronizationSettings.getLastSubscriptionSynchronizationTimestamp();
         EventBus.getDefault().postSticky(new SyncServiceEvent(R.string.sync_status_subscriptions));
         final List<String> localSubscriptions = DBReader.getFeedListDownloadUrls(true);
@@ -216,7 +217,7 @@ public class SyncService extends Worker {
         SynchronizationSettings.setLastSubscriptionSynchronizationAttemptTimestamp(newTimeStamp);
     }
 
-    private void syncEpisodeActions(ISyncService syncServiceImpl) throws SyncServiceException {
+    private void syncEpisodeActions(SyncProvider syncServiceImpl) throws SyncServiceException {
         final long lastSync = SynchronizationSettings.getLastEpisodeActionSynchronizationTimestamp();
         EventBus.getDefault().postSticky(new SyncServiceEvent(R.string.sync_status_episodes_download));
         EpisodeActionChanges getResponse = syncServiceImpl.getEpisodeActionChanges(lastSync);
@@ -351,20 +352,20 @@ public class SyncService extends Worker {
         }
     }
 
-    private ISyncService getActiveSyncProvider() {
+    SyncProvider getActiveSyncProvider() {
         String selectedSyncProviderKey = SynchronizationSettings.getSelectedSyncProviderKey();
-        SynchronizationProvider selectedService = SynchronizationProvider
+        SyncProviderType selectedService = SyncProviderType
                 .fromIdentifier(selectedSyncProviderKey);
         if (selectedService == null) {
             return null;
         }
         switch (selectedService) {
             case GPODDER_NET:
-                return new GpodnetService(AntennapodHttpClient.getHttpClient(),
+                return new GpodnetSyncProvider(AntennapodHttpClient.getHttpClient(),
                         SynchronizationCredentials.getHosturl(), SynchronizationCredentials.getDeviceId(),
                         SynchronizationCredentials.getUsername(), SynchronizationCredentials.getPassword());
             case NEXTCLOUD_GPODDER:
-                return new NextcloudSyncService(AntennapodHttpClient.getHttpClient(),
+                return new NextcloudSyncProvider(AntennapodHttpClient.getHttpClient(),
                         SynchronizationCredentials.getHosturl(), SynchronizationCredentials.getUsername(),
                         SynchronizationCredentials.getPassword());
             default:

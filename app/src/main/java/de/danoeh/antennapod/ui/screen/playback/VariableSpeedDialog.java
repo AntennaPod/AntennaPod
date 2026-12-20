@@ -132,7 +132,8 @@ public class VariableSpeedDialog extends BottomSheetDialogFragment {
 
         skipSilenceCheckbox = root.findViewById(R.id.skipSilence);
         skipSilenceCheckbox.setChecked(UserPreferences.isSkipSilence());
-        skipSilenceCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
+        skipSilenceCheckbox.setOnClickListener(v -> {
+            boolean isChecked = skipSilenceCheckbox.isChecked();
             UserPreferences.setSkipSilence(isChecked);
             PlaybackController.bindToMedia3Service(getContext(), mediaController ->
                     mediaController.sendCustomCommand(MediaLibrarySessionCallback.SESSION_COMMAND_SKIP_SILENCE,

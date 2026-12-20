@@ -17,11 +17,11 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.fragment.app.DialogFragment;
 import com.google.android.material.button.MaterialButton;
 import de.danoeh.antennapod.net.common.AntennapodHttpClient;
-import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationProvider;
+import de.danoeh.antennapod.net.sync.serviceinterface.SyncProviderType;
 import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationQueue;
 import de.danoeh.antennapod.storage.preferences.SynchronizationCredentials;
 import de.danoeh.antennapod.storage.preferences.SynchronizationSettings;
-import de.danoeh.antennapod.net.sync.gpoddernet.GpodnetService;
+import de.danoeh.antennapod.net.sync.gpoddernet.GpodnetSyncProvider;
 import de.danoeh.antennapod.net.sync.gpoddernet.model.GpodnetDevice;
 import de.danoeh.antennapod.ui.common.Keyboard;
 import de.danoeh.antennapod.ui.preferences.R;
@@ -53,7 +53,7 @@ public class GpodderAuthenticationFragment extends DialogFragment {
 
     private int currentStep = -1;
 
-    private GpodnetService service;
+    private GpodnetSyncProvider service;
     private volatile String username;
     private volatile String password;
     private volatile GpodnetDevice selectedDevice;
@@ -125,7 +125,7 @@ public class GpodderAuthenticationFragment extends DialogFragment {
             selectedDevice = null;
             devices = null;
             SynchronizationCredentials.setHosturl(serverUrlText.getText().toString());
-            service = new GpodnetService(AntennapodHttpClient.getHttpClient(),
+            service = new GpodnetSyncProvider(AntennapodHttpClient.getHttpClient(),
                     SynchronizationCredentials.getHosturl(), SynchronizationCredentials.getDeviceId(),
                     SynchronizationCredentials.getUsername(), SynchronizationCredentials.getPassword());
             getDialog().setTitle(SynchronizationCredentials.getHosturl());
@@ -297,7 +297,7 @@ public class GpodderAuthenticationFragment extends DialogFragment {
                     throw new IllegalStateException("Device must not be null here");
                 } else {
                     SynchronizationSettings.setSelectedSyncProvider(
-                            SynchronizationProvider.GPODDER_NET.getIdentifier());
+                            SyncProviderType.GPODDER_NET.getIdentifier());
                     SynchronizationCredentials.setUsername(username);
                     SynchronizationCredentials.setPassword(password);
                     SynchronizationCredentials.setDeviceId(selectedDevice.getId());

@@ -156,6 +156,17 @@ public class DateUtilsTest {
     }
 
     @Test
+    public void testParseDateWithUniversalTime() {
+        GregorianCalendar exp = new GregorianCalendar(2026, 11, 17, 0, 41, 0);
+        exp.setTimeZone(TimeZone.getTimeZone("UTC"));
+        Date expected = new Date(exp.getTimeInMillis());
+        assertEquals(expected, DateUtils.parse("Thu, 17 Dec 2026 00:41:00 UT"));
+        assertEquals(expected, DateUtils.parse("Thu, 17 Dec 2026 00:41:00 Z"));
+        assertEquals(expected, DateUtils.parse("Thu, 17 Dec 2026 00:41:00 A"));
+        assertEquals(expected, DateUtils.parse("Thu, 17 Dec 2026 00:41:00 Y"));
+    }
+
+    @Test
     public void testParseDateWithIncorrectWeekday() {
         GregorianCalendar exp1 = new GregorianCalendar(2014, 9, 8, 9, 0, 0);
         exp1.setTimeZone(TimeZone.getTimeZone("GMT"));
