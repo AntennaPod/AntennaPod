@@ -41,10 +41,6 @@ public class ShareUtils {
         shareLink(context, text);
     }
 
-    /**
-     * Creates an AntennaPod deep link that opens the shared episode preview.
-     * The feed URL is required because episode identifiers are only unique within a feed.
-     */
     public static String getEpisodeDeepLink(FeedItem item, boolean withPosition) {
         String link = "https://antennapod.org/deeplink/episode?url=" + obfuscateUrl(item.getFeed().getDownloadUrl());
         if (item.getFeed().getTitle() != null) {
@@ -68,10 +64,7 @@ public class ShareUtils {
         return link;
     }
 
-    /**
-     * Encodes a URL for use as a query parameter, hiding its scheme so that
-     * users are not confused by a URL that looks like it contains another URL.
-     */
+    /** To not confuse users by having a url inside a url */
     private static String obfuscateUrl(String url) {
         return Uri.encode(url).replace("htt", "%68%74%74").replace(".", "%2E");
     }
@@ -80,8 +73,7 @@ public class ShareUtils {
         return item.getLinkWithFallback() != null;
     }
 
-    public static String getSocialFeedItemShareText(Context context, FeedItem item,
-                                                    boolean withPosition, boolean abbreviate) {
+    public static String getSocialFeedItemShareText(FeedItem item, boolean withPosition, boolean abbreviate) {
         String text = item.getFeed().getTitle() + ": ";
 
         if (abbreviate && item.getTitle().length() > ABBREVIATE_MAX_LENGTH) {

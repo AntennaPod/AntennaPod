@@ -1,8 +1,6 @@
 package de.danoeh.antennapod.ui.share;
 
-import android.content.Context;
 import android.net.Uri;
-import androidx.test.platform.app.InstrumentationRegistry;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedMedia;
@@ -56,18 +54,16 @@ public class ShareUtilsTest {
 
     @Test
     public void socialShareTextContainsExtractableDeepLink() {
-        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         FeedItem item = createItem();
-        String text = ShareUtils.getSocialFeedItemShareText(context, item, true, false);
+        String text = ShareUtils.getSocialFeedItemShareText(item, true, false);
 
         assertEquals(ShareUtils.getEpisodeDeepLink(item, true), UrlChecker.extractDeeplink(text));
     }
 
     @Test
     public void abbreviatedShareTextShortensDeepLink() {
-        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         FeedItem item = createItem();
-        String text = ShareUtils.getSocialFeedItemShareText(context, item, true, true);
+        String text = ShareUtils.getSocialFeedItemShareText(item, true, true);
 
         assertFalse(text.contains(ShareUtils.getEpisodeDeepLink(item, true)));
     }
