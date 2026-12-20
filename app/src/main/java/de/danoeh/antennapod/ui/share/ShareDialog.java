@@ -60,16 +60,12 @@ public class ShareDialog extends BottomSheetDialogFragment {
 
         SharedPreferences prefs = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         viewBinding.sharePositionCheckbox.setChecked(prefs.getBoolean(PREF_SHARE_EPISODE_START_AT, false));
-        viewBinding.socialMessageText.setText(ShareUtils.getSocialFeedItemShareText(
-                getContext(), item, viewBinding.sharePositionCheckbox.isChecked(), true));
-        viewBinding.sharePositionCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            prefs.edit().putBoolean(PREF_SHARE_EPISODE_START_AT, isChecked).apply();
-            viewBinding.socialMessageText.setText(
-                    ShareUtils.getSocialFeedItemShareText(getContext(), item, isChecked, true));
-        });
+        viewBinding.socialMessageText.setText(ShareUtils.getSocialFeedItemShareText(item, false, true));
+        viewBinding.sharePositionCheckbox.setOnCheckedChangeListener((buttonView, isChecked) ->
+                prefs.edit().putBoolean(PREF_SHARE_EPISODE_START_AT, isChecked).apply());
         viewBinding.socialMessageCard.setOnClickListener(v -> {
             ShareUtils.shareLink(getContext(), ShareUtils.getSocialFeedItemShareText(
-                    getContext(), item, viewBinding.sharePositionCheckbox.isChecked(), false));
+                    item, viewBinding.sharePositionCheckbox.isChecked(), false));
             dismiss();
         });
 

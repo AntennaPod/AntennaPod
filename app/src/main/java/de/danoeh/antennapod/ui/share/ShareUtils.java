@@ -9,7 +9,6 @@ import androidx.annotation.NonNull;
 import androidx.core.app.ShareCompat;
 import androidx.core.content.FileProvider;
 
-import de.danoeh.antennapod.ui.common.Converter;
 import java.io.File;
 import java.net.URLEncoder;
 
@@ -36,20 +35,45 @@ public class ShareUtils {
     }
 
     public static void shareFeedLink(Context context, Feed feed) {
-        String feedurl = URLEncoder.encode(feed.getDownloadUrl());
-        feedurl = feedurl.replace("htt", "%68%74%74"); // To not confuse users by having a url inside a url
         String text = feed.getTitle() + "\n\n"
-                + "https://antennapod.org/deeplink/subscribe/?url=" + feedurl
+                + "https://antennapod.org/deeplink/subscribe/?url=" + obfuscateUrl(feed.getDownloadUrl())
                 + "&title=" + URLEncoder.encode(feed.getTitle());
         shareLink(context, text);
+    }
+
+    public static String getEpisodeDeepLink(FeedItem item, boolean withPosition) {
+        String link = "https://antennapod.org/deeplink/episode?url=" + obfuscateUrl(item.getFeed().getDownloadUrl());
+        if (item.getFeed().getTitle() != null) {
+            link += "&title=" + Uri.encode(item.getFeed().getTitle());
+        }
+        if (item.getItemIdentifier() != null) {
+            link += "&eGuid=" + obfuscateUrl(item.getItemIdentifier());
+        }
+        if (item.getTitle() != null) {
+            link += "&eTitle=" + Uri.encode(item.getTitle());
+        }
+        if (item.getPubDate() != null) {
+            link += "&eDate=" + item.getPubDate().getTime();
+        }
+        if (item.getMedia() != null && item.getMedia().getDownloadUrl() != null) {
+            link += "&eMedia=" + obfuscateUrl(item.getMedia().getDownloadUrl());
+            if (withPosition) {
+                link += "&eTime=" + item.getMedia().getPosition() / 1000;
+            }
+        }
+        return link;
+    }
+
+    /** To not confuse users by having a url inside a url */
+    private static String obfuscateUrl(String url) {
+        return Uri.encode(url).replace("htt", "%68%74%74").replace(".", "%2E");
     }
 
     public static boolean hasLinkToShare(FeedItem item) {
         return item.getLinkWithFallback() != null;
     }
 
-    public static String getSocialFeedItemShareText(Context context, FeedItem item,
-                                                    boolean withPosition, boolean abbreviate) {
+    public static String getSocialFeedItemShareText(FeedItem item, boolean withPosition, boolean abbreviate) {
         String text = item.getFeed().getTitle() + ": ";
 
         if (abbreviate && item.getTitle().length() > ABBREVIATE_MAX_LENGTH) {
@@ -58,36 +82,12 @@ public class ShareUtils {
             text += item.getTitle();
         }
 
-        if (item.getMedia() != null && withPosition) {
-            text += "\n" + context.getResources().getString(R.string.share_starting_position_label) + ": ";
-            text +=  Converter.getDurationStringLong(item.getMedia().getPosition());
-        }
-
-        if (hasLinkToShare(item)) {
-            if (!abbreviate) {
-                text += "\n";
-            }
-            text +=  "\n" + context.getResources().getString(R.string.share_dialog_episode_website_label) + ": ";
-            if (abbreviate && item.getLinkWithFallback().length() > ABBREVIATE_MAX_LENGTH) {
-                text += item.getLinkWithFallback().substring(0, ABBREVIATE_MAX_LENGTH) + "…";
-            } else {
-                text += item.getLinkWithFallback();
-            }
-        }
-
-        if (item.getMedia() != null && item.getMedia().getDownloadUrl() != null) {
-            if (!abbreviate) {
-                text += "\n";
-            }
-            text += "\n" + context.getResources().getString(R.string.share_dialog_media_file_label) + ": ";
-            if (abbreviate && item.getMedia().getDownloadUrl().length() > ABBREVIATE_MAX_LENGTH) {
-                text += item.getMedia().getDownloadUrl().substring(0, ABBREVIATE_MAX_LENGTH) + "…";
-            } else {
-                text += item.getMedia().getDownloadUrl();
-            }
-            if (withPosition) {
-                text += "#t=" + item.getMedia().getPosition() / 1000;
-            }
+        text += "\n\n";
+        String deepLink = getEpisodeDeepLink(item, withPosition);
+        if (abbreviate && deepLink.length() > ABBREVIATE_MAX_LENGTH) {
+            text += deepLink.substring(0, ABBREVIATE_MAX_LENGTH) + "…";
+        } else {
+            text += deepLink;
         }
         return text;
     }
