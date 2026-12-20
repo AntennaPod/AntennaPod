@@ -27,8 +27,8 @@
         android:valueFrom="10"
         android:valueTo="80"
         android:stepSize="1"
-        app:tickVisible="false"
-        app:trackHeight="12dp" />
+        app:labelBehavior="gone"
+        app:tickVisible="false" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/butIncSpeed"

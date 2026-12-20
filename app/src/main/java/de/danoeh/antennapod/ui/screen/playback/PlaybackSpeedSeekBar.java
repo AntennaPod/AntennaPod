@@ -12,6 +12,8 @@ import androidx.core.view.ViewCompat;
 import com.google.android.material.slider.Slider;
 import de.danoeh.antennapod.R;
 
+import java.util.Locale;
+
 public class PlaybackSpeedSeekBar extends FrameLayout {
     private static final int STEPS_PER_MULTIPLIER = 20;
     private Slider seekBar;
@@ -35,7 +37,6 @@ public class PlaybackSpeedSeekBar extends FrameLayout {
     private void setup() {
         View.inflate(getContext(), R.layout.playback_speed_seek_bar, this);
         seekBar = findViewById(R.id.playback_speed);
-        seekBar.setLabelFormatter(this::formatSpeed);
         ViewCompat.setStateDescription(seekBar, formatSpeed(seekBar.getValue()));
         findViewById(R.id.butDecSpeed).setOnClickListener(v -> changeSpeed(-1));
         findViewById(R.id.butIncSpeed).setOnClickListener(v -> changeSpeed(1));
@@ -48,7 +49,7 @@ public class PlaybackSpeedSeekBar extends FrameLayout {
     }
 
     private String formatSpeed(float value) {
-        return getContext().getString(R.string.playback_speed_multiplier, value / STEPS_PER_MULTIPLIER);
+        return String.format(Locale.getDefault(), "%.2fx", value / STEPS_PER_MULTIPLIER);
     }
 
     private void changeSpeed(int step) {

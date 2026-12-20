@@ -10,6 +10,8 @@ import androidx.annotation.LayoutRes;
 import androidx.core.view.ViewCompat;
 import androidx.core.widget.NestedScrollView;
 import androidx.test.core.app.ApplicationProvider;
+import com.google.android.material.slider.LabelFormatter;
+import com.google.android.material.slider.Slider;
 import de.danoeh.antennapod.R;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -17,26 +19,28 @@ import org.robolectric.RobolectricTestRunner;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(RobolectricTestRunner.class)
-public class VariableSpeedDialogTest {
+public class PlaybackSpeedControlsTest {
     private final Context context = new ContextThemeWrapper(ApplicationProvider.getApplicationContext(),
             R.style.Theme_AntennaPod_Dark);
 
     @Test
     public void speedButtonsKeepFineStepsAndProgrammaticUpdatesStaySilent() {
         PlaybackSpeedSeekBar speed = new PlaybackSpeedSeekBar(context);
+        Slider slider = speed.findViewById(R.id.playback_speed);
+        assertEquals(LabelFormatter.LABEL_GONE, slider.getLabelBehavior());
         List<Float> changes = new ArrayList<>();
         speed.setProgressChangedListener(changes::add);
         speed.updateSpeed(1.25f);
         assertTrue(changes.isEmpty());
         speed.findViewById(R.id.butDecSpeed).performClick();
-        assertEquals(context.getString(R.string.playback_speed_multiplier, 1.20f),
-                ViewCompat.getStateDescription(speed.findViewById(R.id.playback_speed)));
+        assertEquals(String.format(Locale.getDefault(), "%.2fx", 1.20f), ViewCompat.getStateDescription(slider));
         speed.findViewById(R.id.butIncSpeed).performClick();
         assertEquals(2, changes.size());
         assertEquals(1.20f, changes.get(0), 0.001f);
@@ -48,7 +52,7 @@ public class VariableSpeedDialogTest {
         speed.findViewById(R.id.butDecSpeed).performClick();
         assertEquals(0.5f, speed.getCurrentSpeed(), 0.001f);
         speed.setEnabled(false);
-        assertFalse(speed.findViewById(R.id.playback_speed).isEnabled());
+        assertFalse(slider.isEnabled());
         assertFalse(speed.findViewById(R.id.butIncSpeed).isEnabled());
         assertFalse(speed.findViewById(R.id.butDecSpeed).isEnabled());
     }
