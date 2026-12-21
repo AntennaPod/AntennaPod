@@ -9,6 +9,7 @@ import java.net.InetAddress;
 import java.net.Socket;
 import java.security.GeneralSecurityException;
 import java.security.NoSuchAlgorithmException;
+import java.security.Provider;
 
 /**
  * SSLSocketFactory that does not use TLS 1.0
@@ -18,21 +19,29 @@ public class AntennaPodSslSocketFactory extends SSLSocketFactory {
     private SSLSocketFactory factory;
 
     public AntennaPodSslSocketFactory(TrustManager trustManager) {
+        this(trustManager, null);
+    }
+
+    public AntennaPodSslSocketFactory(TrustManager trustManager, Provider provider) {
         try {
             SSLContext sslContext;
 
             try {
-                sslContext = SSLContext.getInstance("TLSv1.3");
+                sslContext = provider == null
+                        ? SSLContext.getInstance("TLSv1.3")
+                        : SSLContext.getInstance("TLSv1.3", provider);
             } catch (NoSuchAlgorithmException e) {
                 e.printStackTrace();
                 // In the play flavor (security provider can vary), some devices only support TLSv1.2.
-                sslContext = SSLContext.getInstance("TLSv1.2");
+                sslContext = provider == null
+                        ? SSLContext.getInstance("TLSv1.2")
+                        : SSLContext.getInstance("TLSv1.2", provider);
             }
 
             sslContext.init(null, new TrustManager[] {trustManager}, null);
             factory = sslContext.getSocketFactory();
         } catch (GeneralSecurityException e) {
-            e.printStackTrace();
+            throw new IllegalStateException("Unable to initialize TLS provider", e);
         }
     }
 
