@@ -4,7 +4,6 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 
-import de.danoeh.antennapod.net.ssl.SslClientSetup;
 import de.danoeh.antennapod.net.sync.HostnameParser;
 import de.danoeh.antennapod.net.sync.serviceinterface.EpisodeAction;
 import de.danoeh.antennapod.net.sync.serviceinterface.EpisodeActionChanges;
@@ -308,7 +307,7 @@ public class GpodnetSyncProvider implements SyncProvider {
         try {
             String credential = Credentials.basic(username, password, Charset.forName("UTF-8"));
             Request authRequest = request.newBuilder().header("Authorization", credential).build();
-            Response response = executeWithTlsFallback(authRequest);
+            Response response = httpClient.newCall(authRequest).execute();
             checkStatusCode(response);
             response.body().close();
             this.loggedIn = true;
@@ -325,7 +324,7 @@ public class GpodnetSyncProvider implements SyncProvider {
         ResponseBody body = null;
         try {
 
-            response = executeWithTlsFallback(request);
+            response = httpClient.newCall(request).execute();
             checkStatusCode(response);
             body = response.body();
             responseString = getStringFromResponseBody(body);
@@ -338,11 +337,6 @@ public class GpodnetSyncProvider implements SyncProvider {
             }
         }
         return responseString;
-    }
-
-    private Response executeWithTlsFallback(Request request) throws IOException {
-        return GpodnetTlsFallback.execute(
-                httpClient, request, () -> SslClientSetup.createBundledProviderClient(httpClient));
     }
 
     private String getStringFromResponseBody(@NonNull ResponseBody body) throws GpodnetServiceException {
