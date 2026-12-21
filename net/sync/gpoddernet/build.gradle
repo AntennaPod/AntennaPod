@@ -2,14 +2,12 @@ plugins {
     alias(libs.plugins.android.library)
 }
 apply from: "../../../common.gradle"
-apply from: "../../../playFlavor.gradle"
 
 android {
     namespace "de.danoeh.antennapod.net.sync.gpoddernet"
 }
 
 dependencies {
-    implementation project(':net:ssl')
     implementation project(':net:sync:service-interface')
 
     annotationProcessor libs.androidx.annotation
