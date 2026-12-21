@@ -25,3 +25,29 @@ jobs:
                 + 'We do not assign issues. Anyone is free to open a pull request at any time. '
                 + 'Please have a look at our [contribution guidelines](https://github.com/AntennaPod/AntennaPod/blob/develop/CONTRIBUTING.md) before getting started.',
             });
+
+  remove-needs-reply:
+    if: >-
+      github.repository == 'AntennaPod/AntennaPod'
+      && github.event.comment.user.login == github.event.issue.user.login
+      && (contains(github.event.issue.labels.*.name, 'Needs: Reply')
+          || contains(github.event.issue.labels.*.name, 'Needs: Reply still'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          github-token: ${{ secrets.ANTENNAPOD_BOT_PAT }}
+          script: |
+            for (const name of ['Needs: Reply', 'Needs: Reply still']) {
+              if (!context.payload.issue.labels.some(l => l.name === name)) continue;
+              try {
+                await github.rest.issues.removeLabel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: context.payload.issue.number,
+                  name,
+                });
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+            }
