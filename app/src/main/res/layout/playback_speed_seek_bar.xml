@@ -7,35 +7,37 @@
     android:orientation="horizontal"
     android:gravity="center_vertical">
 
-    <ImageView
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/butDecSpeed"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:padding="14dp"
-        android:clickable="true"
-        android:src="@drawable/ic_minus"
         android:contentDescription="@string/decrease_speed"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        app:tint="?attr/colorSecondary" />
+        style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+        app:icon="@drawable/ic_minus"
+        app:iconGravity="textStart"
+        app:iconSize="22dp" />
 
-    <SeekBar
+    <com.google.android.material.slider.Slider
         android:id="@+id/playback_speed"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:minHeight="40dp"
-        android:max="70"
-        android:paddingVertical="4dp"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        android:contentDescription="@string/playback_speed"
+        android:value="20"
+        android:valueFrom="10"
+        android:valueTo="80"
+        android:stepSize="1"
+        app:labelBehavior="gone"
+        app:tickVisible="false" />
 
-    <ImageView
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/butIncSpeed"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:padding="14dp"
-        android:clickable="true"
-        android:src="@drawable/ic_add"
         android:contentDescription="@string/increase_speed"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        app:tint="?attr/colorSecondary" />
+        style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+        app:icon="@drawable/ic_add"
+        app:iconGravity="textStart"
+        app:iconSize="22dp" />
 
 </LinearLayout>

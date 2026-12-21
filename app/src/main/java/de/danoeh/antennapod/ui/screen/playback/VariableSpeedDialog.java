@@ -15,6 +15,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.snackbar.Snackbar;
@@ -63,6 +65,9 @@ public class VariableSpeedDialog extends BottomSheetDialogFragment {
     @Override
     public void onStart() {
         super.onStart();
+        if (getDialog() instanceof BottomSheetDialog dialog) {
+            dialog.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
+        }
         EventBus.getDefault().register(this);
         loadMediaInfo();
     }
@@ -162,6 +167,7 @@ public class VariableSpeedDialog extends BottomSheetDialogFragment {
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             Chip chip = new Chip(getContext());
             chip.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+            chip.setChipStrokeWidth(0);
             return new ViewHolder(chip);
         }
 
@@ -172,15 +178,17 @@ public class VariableSpeedDialog extends BottomSheetDialogFragment {
             holder.chip.setText(String.format(Locale.getDefault(), "%1$.2f", speed));
             if (pendingDeleteSpeed == speed) {
                 holder.chip.setChipBackgroundColor(ColorStateList.valueOf(
-                        ThemeUtils.getColorFromAttr(holder.chip.getContext(), R.attr.icon_red)));
-                holder.chip.setTextColor(0xffffffff);
+                        ThemeUtils.getColorFromAttr(holder.chip.getContext(), R.attr.colorErrorContainer)));
+                int onError = ThemeUtils.getColorFromAttr(holder.chip.getContext(), R.attr.colorOnErrorContainer);
+                holder.chip.setTextColor(onError);
                 holder.chip.setChipIconResource(R.drawable.ic_delete);
-                holder.chip.setChipIconTintResource(R.color.white);
+                holder.chip.setChipIconTint(ColorStateList.valueOf(onError));
             } else {
-                holder.chip.setChipBackgroundColor(null);
+                holder.chip.setChipBackgroundColor(ColorStateList.valueOf(
+                        ThemeUtils.getColorFromAttr(holder.chip.getContext(), R.attr.colorSecondaryContainer)));
                 holder.chip.setChipIcon(null);
                 holder.chip.setTextColor(ThemeUtils.getColorFromAttr(
-                        holder.chip.getContext(), android.R.attr.textColorPrimary));
+                        holder.chip.getContext(), R.attr.colorOnSecondaryContainer));
             }
             holder.chip.setOnLongClickListener(v -> {
                 if (pendingDeleteSpeed == speed) {

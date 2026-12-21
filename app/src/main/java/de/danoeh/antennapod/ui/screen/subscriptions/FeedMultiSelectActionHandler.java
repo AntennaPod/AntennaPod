@@ -96,8 +96,9 @@ public class FeedMultiSelectActionHandler {
     private void playbackSpeedPrefHandler() {
         PlaybackSpeedFeedSettingDialogBinding viewBinding =
                 PlaybackSpeedFeedSettingDialogBinding.inflate(activity.getLayoutInflater());
-        viewBinding.seekBar.setProgressChangedListener(speed ->
-                viewBinding.currentSpeedLabel.setText(String.format(Locale.getDefault(), "%.2fx", speed)));
+        Consumer<Float> updateSpeedLabel = speed ->
+                viewBinding.currentSpeedLabel.setText(String.format(Locale.getDefault(), "%.2fx", speed));
+        viewBinding.seekBar.setProgressChangedListener(updateSpeedLabel);
         viewBinding.useGlobalCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
             viewBinding.seekBar.setEnabled(!isChecked);
             viewBinding.seekBar.setAlpha(isChecked ? 0.4f : 1f);
@@ -107,7 +108,10 @@ public class FeedMultiSelectActionHandler {
             viewBinding.skipSilenceFeed.setAlpha(isChecked ? 0.4f : 1f);
         });
         viewBinding.seekBar.updateSpeed(1.0f);
+        updateSpeedLabel.accept(viewBinding.seekBar.getCurrentSpeed());
         new MaterialAlertDialogBuilder(activity)
+                .setBackgroundInsetTop(0)
+                .setBackgroundInsetBottom(0)
                 .setTitle(R.string.playback_speed)
                 .setView(viewBinding.getRoot())
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
