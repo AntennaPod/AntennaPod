@@ -8,7 +8,8 @@ import java.security.Security;
 
 public class SslProviderInstaller {
     public static void install(Context context) {
-        Security.addProvider(Conscrypt.newProvider());
+        // Bundled Conscrypt provides X25519MLKEM768 and must take priority over the OS provider.
+        Security.insertProviderAt(Conscrypt.newProvider(), 1);
     }
 
     public static Provider getBundledProvider() {
