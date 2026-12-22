@@ -30,6 +30,7 @@ import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedMedia;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.ui.view.LocalDeleteModal;
+import de.danoeh.antennapod.ui.widget.WidgetUpdaterWorker;
 import org.greenrobot.eventbus.EventBus;
 
 /**
@@ -200,6 +201,7 @@ public class FeedItemMenuHandler {
             selectedItem.getMedia().setPosition(0);
             if (PlaybackPreferences.getCurrentlyPlayingFeedMediaId() == selectedItem.getMedia().getId()) {
                 PlaybackPreferences.writeNoMediaPlaying();
+                WidgetUpdaterWorker.enqueueWork(context);
                 EventBus.getDefault().post(new PlaybackServiceEvent(PlaybackServiceEvent.Action.SERVICE_SHUT_DOWN));
                 PlaybackController.bindToMedia3Service(context, controller -> {
                     controller.clearMediaItems();
