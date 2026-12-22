@@ -356,9 +356,9 @@ public class Media3PlaybackService extends MediaLibraryService {
         public void onPlaybackSuppressionReasonChanged(int playbackSuppressionReason) {
             if (playbackSuppressionReason
                     == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS) {
-                wasTemporarilySuspended = true;
+                wasTemporarilySuspended = player.getPlayWhenReady();
             } else if (playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE
-                    && wasTemporarilySuspended && currentPlayable != null) {
+                    && wasTemporarilySuspended && player.getPlayWhenReady() && currentPlayable != null) {
                 wasTemporarilySuspended = false;
                 long savedPosition = player.getCurrentPosition();
                 long startPosition = RewindAfterPauseUtils.calculatePositionWithRewind(
