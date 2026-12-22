@@ -26,7 +26,6 @@ import androidx.preference.SwitchPreferenceCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import de.danoeh.antennapod.R;
-import de.danoeh.antennapod.databinding.PlaybackSpeedFeedSettingDialogBinding;
 import de.danoeh.antennapod.event.MessageEvent;
 import de.danoeh.antennapod.event.settings.SkipIntroEndingChangedEvent;
 import de.danoeh.antennapod.event.settings.SpeedPresetChangedEvent;
@@ -49,9 +48,10 @@ import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+import org.greenrobot.eventbus.ThreadMode;
 
 import java.util.Collections;
-import java.util.Locale;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 
@@ -152,6 +152,18 @@ public class FeedSettingsPreferenceFragment extends PreferenceFragmentCompat {
 
                     findPreference(PREF_SCREEN).setVisible(true);
                 }, error -> Log.d(TAG, Log.getStackTraceString(error)), () -> { });
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        EventBus.getDefault().register(this);
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        EventBus.getDefault().unregister(this);
     }
 
     @Override
@@ -403,50 +415,18 @@ public class FeedSettingsPreferenceFragment extends PreferenceFragmentCompat {
     }
 
     private boolean showPlaybackSpeedDialog(Preference preference) {
-        PlaybackSpeedFeedSettingDialogBinding viewBinding =
-                PlaybackSpeedFeedSettingDialogBinding.inflate(getLayoutInflater());
-        viewBinding.seekBar.setProgressChangedListener(speed ->
-                viewBinding.currentSpeedLabel.setText(String.format(Locale.getDefault(), "%.2fx", speed)));
-        viewBinding.useGlobalCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            viewBinding.seekBar.setEnabled(!isChecked);
-            viewBinding.seekBar.setAlpha(isChecked ? 0.4f : 1f);
-            viewBinding.currentSpeedLabel.setAlpha(isChecked ? 0.4f : 1f);
-
-            viewBinding.skipSilenceFeed.setEnabled(!isChecked);
-            viewBinding.skipSilenceFeed.setAlpha(isChecked ? 0.4f : 1f);
-        });
-        float speed = feedPreferences.getFeedPlaybackSpeed();
-        boolean isGlobal = speed == FeedPreferences.SPEED_USE_GLOBAL;
-        viewBinding.useGlobalCheckbox.setChecked(isGlobal);
-        viewBinding.seekBar.updateSpeed(isGlobal ? 1 : speed);
-        viewBinding.currentSpeedLabel.setText(String.format(Locale.getDefault(), "%.2fx", isGlobal ? 1 : speed));
-        FeedPreferences.SkipSilence skipSilence = feedPreferences.getFeedSkipSilence();
-        viewBinding.skipSilenceFeed.setChecked(!isGlobal
-                && skipSilence == FeedPreferences.SkipSilence.AGGRESSIVE);
-        new MaterialAlertDialogBuilder(getContext())
-                .setBackgroundInsetTop(0)
-                .setBackgroundInsetBottom(0)
-                .setTitle(R.string.playback_speed)
-                .setView(viewBinding.getRoot())
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    float newSpeed = viewBinding.useGlobalCheckbox.isChecked()
-                            ? FeedPreferences.SPEED_USE_GLOBAL : viewBinding.seekBar.getCurrentSpeed();
-                    feedPreferences.setFeedPlaybackSpeed(newSpeed);
-                    FeedPreferences.SkipSilence newSkipSilence;
-                    if (viewBinding.useGlobalCheckbox.isChecked()) {
-                        newSkipSilence = FeedPreferences.SkipSilence.GLOBAL;
-                    } else if (viewBinding.skipSilenceFeed.isChecked()) {
-                        newSkipSilence = FeedPreferences.SkipSilence.AGGRESSIVE;
-                    } else {
-                        newSkipSilence = FeedPreferences.SkipSilence.OFF;
-                    }
-                    feedPreferences.setFeedSkipSilence(newSkipSilence);
-                    DBWriter.setFeedPreferences(feedPreferences);
-                    EventBus.getDefault().post(new SpeedPresetChangedEvent(feedPreferences.getFeedPlaybackSpeed(),
-                            feed.getId(), feedPreferences.getFeedSkipSilence()));
-                })
-                .setNegativeButton(R.string.cancel_label, null)
-                .show();
+        FeedPlaybackSpeedDialog.newInstance(new long[] {feed.getId()},
+                feedPreferences.getFeedPlaybackSpeed(), feedPreferences.getFeedSkipSilence())
+                .show(getParentFragmentManager(), FeedPlaybackSpeedDialog.TAG);
         return true;
+    }
+
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    public void onSpeedPresetChanged(SpeedPresetChangedEvent event) {
+        if (feed == null || event.getFeedId() != feed.getId()) {
+            return;
+        }
+        feedPreferences.setFeedPlaybackSpeed(event.getSpeed());
+        feedPreferences.setFeedSkipSilence(event.getSkipSilence());
     }
 }
