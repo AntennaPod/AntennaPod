@@ -1023,6 +1023,7 @@
     <string name="echo_queue_hours_clean">That\'s about %1$s each day until %2$d starts.</string>
     <string name="echo_queue_hours_normal">That\'s about %1$s each day until %2$d starts. You can start the year clean if you skip a few episodes.</string>
     <string name="echo_queue_hours_much">That\'s about %1$s each day until %2$d starts. Wait, what?</string>
+    <string name="echo_queue_speed_adjusted">Adjusted to your playback speed</string>
 
     <string name="echo_listened_after_title">We\'ve run some analysis on when episodes are released, and when you completed them. Our conclusion?</string>
     <string name="echo_listened_after_emoji_yoga" translatable="false">\uD83E\uDDD8</string>
