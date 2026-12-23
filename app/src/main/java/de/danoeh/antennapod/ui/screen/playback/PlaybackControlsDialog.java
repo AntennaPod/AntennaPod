@@ -1,19 +1,18 @@
 package de.danoeh.antennapod.ui.screen.playback;
 
-import android.app.Dialog;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
-import androidx.fragment.app.DialogFragment;
+import androidx.annotation.Nullable;
 import androidx.media3.common.C;
 import androidx.media3.common.Format;
 import androidx.media3.common.TrackGroup;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.TrackSelectionOverride;
 import com.google.android.material.chip.Chip;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.event.PlayerStatusEvent;
 import de.danoeh.antennapod.playback.service.PlaybackController;
@@ -24,8 +23,8 @@ import org.greenrobot.eventbus.ThreadMode;
 import java.util.ArrayList;
 import java.util.List;
 
-public class PlaybackControlsDialog extends DialogFragment {
-    private AlertDialog dialog;
+public class PlaybackControlsDialog extends BottomSheetDialogFragment {
+    private View root;
     private final List<TrackOption> trackOptions = new ArrayList<>();
 
     public static PlaybackControlsDialog newInstance() {
@@ -57,18 +56,16 @@ public class PlaybackControlsDialog extends DialogFragment {
         setupAudioTracks();
     }
 
-    @NonNull
+    @Nullable
     @Override
-    public Dialog onCreateDialog(Bundle savedInstanceState) {
-        dialog = new MaterialAlertDialogBuilder(getContext())
-                .setTitle(R.string.audio_controls)
-                .setView(R.layout.audio_controls)
-                .setPositiveButton(R.string.close_label, null).create();
-        return dialog;
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        root = inflater.inflate(R.layout.audio_controls, container, false);
+        return root;
     }
 
     private void setupAudioTracks() {
-        final ViewGroup container = dialog.findViewById(R.id.track_selection_container);
+        final ViewGroup container = root.findViewById(R.id.track_selection_container);
 
         PlaybackController.bindToMedia3Service(requireContext(), controller -> {
             Tracks tracks = controller.getCurrentTracks();
