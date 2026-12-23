@@ -19,4 +19,7 @@ dependencies {
     annotationProcessor libs.glide.compiler
     implementation libs.okhttp
     implementation libs.commons.io
+
+    testImplementation libs.junit
+    testImplementation libs.robolectric
 }
