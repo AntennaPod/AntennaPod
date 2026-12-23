@@ -1,7 +1,6 @@
 package de.danoeh.antennapod.playback.service.internal;
 
 import android.content.Context;
-import android.net.Uri;
 import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
 import androidx.media3.common.AudioAttributes;
@@ -14,11 +13,9 @@ import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.datasource.HttpDataSource;
-import androidx.media3.datasource.ResolvingDataSource;
 import androidx.media3.datasource.cache.CacheDataSource;
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor;
 import androidx.media3.datasource.cache.SimpleCache;
-import de.danoeh.antennapod.net.common.RedirectChecker;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.SeekParameters;
@@ -162,21 +159,8 @@ public class ExoPlayerUtils {
                         Collections.singletonMap("Authorization", authHeader));
             }
             DataSource.Factory dataSourceFactory = new DefaultDataSource.Factory(context, httpDataSourceFactory);
-            DataSource.Factory resolvingFactory = new ResolvingDataSource.Factory(dataSourceFactory, dataSpec -> {
-                String originalUrl = dataSpec.uri.toString();
-                if (!originalUrl.startsWith("http")) {
-                    return dataSpec;
-                }
-                String resolvedUrl = redirectCache.get(originalUrl);
-                if (resolvedUrl == null) {
-                    resolvedUrl = RedirectChecker.getFinalUrl(originalUrl);
-                    redirectCache.putIfAbsent(originalUrl, resolvedUrl);
-                }
-                if (resolvedUrl.equals(originalUrl)) {
-                    return dataSpec;
-                }
-                return dataSpec.withUri(Uri.parse(resolvedUrl));
-            });
+            DataSource.Factory resolvingFactory = () ->
+                    new RedirectResolvingDataSource(dataSourceFactory.createDataSource(), redirectCache);
             String uri = mediaItem.localConfiguration != null
                     ? mediaItem.localConfiguration.uri.toString() : "";
             if (uri.startsWith("http")) {
