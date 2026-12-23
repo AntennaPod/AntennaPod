@@ -77,4 +77,19 @@ public class FeedSettingsTest {
         clickPreference(R.string.feed_volume_adapdation);
         onView(withText(R.string.cancel_label)).perform(click());
     }
+
+    @Test
+    public void testFeedSettingsAfterOpeningOtherFeed() {
+        onView(isRoot()).perform(waitForView(allOf(isDescendantOfA(withId(R.id.appBar)),
+                withText(feed.getTitle()), isDisplayed()), 1000));
+        onView(withId(R.id.butShowSettings)).perform(click());
+        onView(isRoot()).perform(waitForView(allOf(withText(R.string.rename_feed_label), isDisplayed()), 1000));
+
+        Feed otherFeed = uiTestUtils.hostedFeeds.get(1);
+        new MainActivityStarter(activityRule.getActivity()).withOpenFeed(otherFeed.getId()).start();
+        onView(isRoot()).perform(waitForView(allOf(isDescendantOfA(withId(R.id.appBar)),
+                withText(otherFeed.getTitle()), isDisplayed()), 1000));
+        onView(allOf(withId(R.id.butShowSettings), isDisplayed())).perform(click());
+        onView(isRoot()).perform(waitForView(allOf(withText(R.string.rename_feed_label), isDisplayed()), 1000));
+    }
 }
