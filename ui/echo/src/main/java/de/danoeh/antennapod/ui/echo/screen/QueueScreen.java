@@ -35,7 +35,9 @@ public class QueueScreen extends EchoScreen {
         viewBinding.largeLabel.setText(String.format(getEchoLanguage(), "%d", queueSecondsLeft / 3600));
         viewBinding.belowLabel.setText(context.getResources().getQuantityString(
                 R.plurals.echo_queue_hours_waiting, queueNumEpisodes, queueNumEpisodes));
-
+        if (UserPreferences.timeRespectsSpeed()) {
+            viewBinding.belowLabel.append("\n" + context.getString(R.string.echo_queue_speed_adjusted));
+        }
         Calendar dec31 = Calendar.getInstance();
         dec31.set(Calendar.DAY_OF_MONTH, 31);
         dec31.set(Calendar.MONTH, Calendar.DECEMBER);
