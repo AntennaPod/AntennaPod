@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.chip.Chip
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/tag_chip"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:elevation="0dp"
     android:checkable="true"
     android:longClickable="true"
+    android:textColor="@color/chip_content"
+    app:checkedIconTint="@color/chip_content"
+    app:chipBackgroundColor="@color/chip_background"
+    app:chipStrokeWidth="0dp"
+    app:closeIconTint="@color/chip_content"
     style="@style/Widget.Material3.Chip.Filter" />

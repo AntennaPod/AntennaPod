@@ -3,6 +3,7 @@ package de.danoeh.antennapod.ui;
 import android.content.Context;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.chip.Chip;
 import de.danoeh.antennapod.R;
@@ -25,6 +26,10 @@ public abstract class SimpleChipAdapter extends RecyclerView.Adapter<SimpleChipA
     @NonNull
     public SimpleChipAdapter.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         Chip chip = new Chip(context);
+        chip.setChipStrokeWidth(0);
+        chip.setChipBackgroundColorResource(R.color.chip_background);
+        chip.setTextColor(ContextCompat.getColorStateList(context, R.color.chip_content));
+        chip.setCloseIconTintResource(R.color.chip_content);
         chip.setCloseIconVisible(true);
         chip.setCloseIconResource(R.drawable.ic_delete);
         return new SimpleChipAdapter.ViewHolder(chip);

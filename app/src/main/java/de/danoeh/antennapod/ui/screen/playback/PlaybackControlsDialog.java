@@ -4,7 +4,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.media3.common.C;
@@ -90,21 +89,14 @@ public class PlaybackControlsDialog extends BottomSheetDialogFragment {
             }
             getActivity().runOnUiThread(() -> {
                 container.removeAllViews();
-                int margin = (int) (8 * getResources().getDisplayMetrics().density);
                 for (int idx = 0; idx < trackOptions.size(); idx++) {
                     Chip chip = (Chip) getLayoutInflater().inflate(R.layout.item_tag_chip, container, false);
-                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    lp.setMargins(margin, 0, margin, 0);
-                    chip.setLayoutParams(lp);
+                    chip.setId(View.generateViewId());
                     TrackOption opt = trackOptions.get(idx);
                     chip.setText(opt.label);
                     chip.setChecked(opt.selected);
                     final int trackIndex = idx;
-                    chip.setOnClickListener(v -> {
-                        selectTrack(trackIndex);
-                        chip.setChecked(true);
-                    });
+                    chip.setOnClickListener(v -> selectTrack(trackIndex));
                     container.addView(chip);
                 }
             });
