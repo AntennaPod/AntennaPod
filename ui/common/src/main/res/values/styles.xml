@@ -48,20 +48,24 @@
         <item name="colorSurface">@color/background_light</item>
         <item name="colorOnSurface">@color/black</item>
         <item name="colorOnContainer">@color/black</item>
-        <item name="colorSurfaceVariant">@color/color_surface_variant_light</item>
-        <item name="colorOnSurfaceVariant">@color/text_color_secondary_light</item>
-        <item name="colorSurfaceContainer">#EBEEF3</item>
-        <item name="colorSecondaryContainer">@color/color_secondary_container_light</item>
-        <item name="colorOnSecondaryContainer">@color/black</item>
+        <item name="colorSurfaceVariant">#DFE3EB</item>
+        <item name="colorOnSurfaceVariant">#42474E</item>
+        <item name="colorSurfaceContainer">#ECEEF4</item>
+        <item name="colorSecondaryContainer">#D6E4F7</item>
+        <item name="colorOnSecondaryContainer">#3B4857</item>
+        <item name="colorTertiary">#526070</item>
+        <item name="colorOnTertiary">#FFFFFF</item>
+        <item name="colorTertiaryContainer">#D6E4F7</item>
+        <item name="colorOnTertiaryContainer">#3B4857</item>
         <item name="android:textColorPrimary">@color/black</item>
         <item name="android:textColorSecondary">@color/text_color_secondary_light</item>
         <item name="android:textColorTertiary">@color/text_color_secondary_light</item>
-        <item name="colorOutline">@color/text_color_secondary_light</item>
-        <item name="colorOutlineVariant">@color/text_color_secondary_light</item>
-        <item name="colorSurfaceContainerHigh">@color/color_surface_variant_light</item>
-        <item name="colorSurfaceContainerHighest">#C0CFD3</item>
-        <item name="colorSurfaceContainerLow">@color/color_surface_variant_light</item>
-        <item name="colorSurfaceContainerLowest">@color/color_surface_variant_light</item>
+        <item name="colorOutline">#73777F</item>
+        <item name="colorOutlineVariant">#C2C7CF</item>
+        <item name="colorSurfaceContainerHigh">#E6E8EE</item>
+        <item name="colorSurfaceContainerHighest">#E0E2E8</item>
+        <item name="colorSurfaceContainerLow">#F2F3F9</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
     </style>
 
     <style name="Theme.AntennaPod.Dynamic.Dark" parent="Theme.Base.AntennaPod.Dynamic.Dark">
@@ -107,20 +111,24 @@
         <item name="colorSurface">@color/background_darktheme</item>
         <item name="colorOnSurface">@color/white</item>
         <item name="colorOnContainer">@color/white</item>
-        <item name="colorSurfaceVariant">@color/color_surface_variant_dark</item>
-        <item name="colorOnSurfaceVariant">@color/text_color_secondary_dark</item>
-        <item name="colorSurfaceContainer">#1C2024</item>
-        <item name="colorSecondaryContainer">@color/color_secondary_container_dark</item>
-        <item name="colorOnSecondaryContainer">@color/white</item>
+        <item name="colorSurfaceVariant">#42474E</item>
+        <item name="colorOnSurfaceVariant">#C2C7CF</item>
+        <item name="colorSurfaceContainer">#1D2024</item>
+        <item name="colorSecondaryContainer">#3B4857</item>
+        <item name="colorOnSecondaryContainer">#D6E4F7</item>
+        <item name="colorTertiary">#BAC8DB</item>
+        <item name="colorOnTertiary">#243140</item>
+        <item name="colorTertiaryContainer">#3B4857</item>
+        <item name="colorOnTertiaryContainer">#D6E4F7</item>
         <item name="android:textColorPrimary">@color/white</item>
         <item name="android:textColorSecondary">@color/text_color_secondary_dark</item>
         <item name="android:textColorTertiary">@color/text_color_secondary_dark</item>
-        <item name="colorOutline">@color/text_color_secondary_dark</item>
-        <item name="colorOutlineVariant">@color/text_color_secondary_dark</item>
-        <item name="colorSurfaceContainerHigh">@color/color_surface_variant_dark</item>
-        <item name="colorSurfaceContainerHighest">#38455C</item>
-        <item name="colorSurfaceContainerLow">@color/color_surface_variant_dark</item>
-        <item name="colorSurfaceContainerLowest">@color/color_surface_variant_dark</item>
+        <item name="colorOutline">#8C9199</item>
+        <item name="colorOutlineVariant">#42474E</item>
+        <item name="colorSurfaceContainerHigh">#272A2F</item>
+        <item name="colorSurfaceContainerHighest">#32353A</item>
+        <item name="colorSurfaceContainerLow">#191C20</item>
+        <item name="colorSurfaceContainerLowest">#0B0E12</item>
     </style>
 
     <style name="Theme.AntennaPod.Dynamic.TrueBlack" parent="Theme.AntennaPod.Dynamic.Dark">
