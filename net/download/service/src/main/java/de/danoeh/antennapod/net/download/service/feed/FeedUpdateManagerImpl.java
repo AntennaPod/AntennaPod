@@ -33,6 +33,7 @@ public class FeedUpdateManagerImpl extends FeedUpdateManager {
     public static final String EXTRA_NEXT_PAGE = "next_page";
     public static final String EXTRA_EVEN_ON_MOBILE = "even_on_mobile";
     public static final String EXTRA_MANUAL = "manual";
+    public static final String EXTRA_TAG = "tag";
     private static final String TAG = "AutoUpdateManager";
     private static long lastManualRefreshTime = 0;
     private static long lastManualRefreshFeedId = -1;
@@ -67,6 +68,10 @@ public class FeedUpdateManagerImpl extends FeedUpdateManager {
     }
 
     public void runOnce(Context context, Feed feed, boolean nextPage) {
+        runOnce(context, feed, nextPage, null);
+    }
+
+    private void runOnce(Context context, Feed feed, boolean nextPage, String tag) {
         lastManualRefreshTime = System.currentTimeMillis();
         lastManualRefreshFeedId = feed != null ? feed.getId() : -1;
         OneTimeWorkRequest.Builder workRequest = new OneTimeWorkRequest.Builder(FeedUpdateWorker.class)
@@ -84,16 +89,27 @@ public class FeedUpdateManagerImpl extends FeedUpdateManager {
             builder.putLong(EXTRA_FEED_ID, feed.getId());
             builder.putBoolean(EXTRA_NEXT_PAGE, nextPage);
         }
+        if (tag != null) {
+            builder.putString(EXTRA_TAG, tag);
+        }
         workRequest.setInputData(builder.build());
         WorkManager.getInstance(context).enqueueUniqueWork(WORK_ID_FEED_UPDATE_MANUAL,
                 ExistingWorkPolicy.REPLACE, workRequest.build());
     }
 
     public void runOnceOrAsk(@NonNull Context context) {
-        runOnceOrAsk(context, null);
+        runOnceOrAsk(context, null, null);
     }
 
     public void runOnceOrAsk(@NonNull Context context, @Nullable Feed feed) {
+        runOnceOrAsk(context, feed, null);
+    }
+
+    public void runOnceOrAsk(@NonNull Context context, @NonNull String tag) {
+        runOnceOrAsk(context, null, tag);
+    }
+
+    private void runOnceOrAsk(@NonNull Context context, @Nullable Feed feed, @Nullable String tag) {
         long feedId = feed != null ? feed.getId() : -1;
         if (System.currentTimeMillis() - lastManualRefreshTime < REFRESH_COOLDOWN_MS
                 && lastManualRefreshFeedId == feedId) {
@@ -108,20 +124,20 @@ public class FeedUpdateManagerImpl extends FeedUpdateManager {
             EventBus.getDefault().post(new MessageEvent(context.getString(R.string.download_error_no_connection)));
             EventBus.getDefault().postSticky(new FeedUpdateRunningEvent(false));
         } else if (NetworkUtils.isFeedRefreshAllowed()) {
-            runOnce(context, feed);
+            runOnce(context, feed, false, tag);
         } else {
-            confirmMobileRefresh(context, feed);
+            confirmMobileRefresh(context, feed, tag);
         }
     }
 
-    private void confirmMobileRefresh(final Context context, @Nullable Feed feed) {
+    private void confirmMobileRefresh(final Context context, @Nullable Feed feed, @Nullable String tag) {
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.feed_refresh_title)
                 .setPositiveButton(R.string.confirm_mobile_streaming_button_once,
-                        (dialog, which) -> runOnce(context, feed))
+                        (dialog, which) -> runOnce(context, feed, false, tag))
                 .setNeutralButton(R.string.confirm_mobile_streaming_button_always, (dialog, which) -> {
                     UserPreferences.setAllowMobileFeedRefresh(true);
-                    runOnce(context, feed);
+                    runOnce(context, feed, false, tag);
                 })
                 .setOnCancelListener((d) -> {
                     EventBus.getDefault().postSticky(new FeedUpdateRunningEvent(false));
