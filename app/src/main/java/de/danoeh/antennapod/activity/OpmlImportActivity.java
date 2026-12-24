@@ -228,11 +228,10 @@ public class OpmlImportActivity extends ToolbarActivity {
             BOMInputStream bomInputStream = new BOMInputStream(opmlFileStream);
             ByteOrderMark bom = bomInputStream.getBOM();
             String charsetName = (bom == null) ? "UTF-8" : bom.getCharsetName();
-            Reader reader = new InputStreamReader(bomInputStream, charsetName);
-            OpmlReader opmlReader = new OpmlReader();
-            ArrayList<OpmlElement> result = opmlReader.readDocument(reader);
-            reader.close();
-            return result;
+            try (Reader reader = new InputStreamReader(bomInputStream, charsetName)) {
+                OpmlReader opmlReader = new OpmlReader();
+                return opmlReader.readDocument(reader);
+            }
         })
                 .subscribeOn(Schedulers.computation())
                 .observeOn(AndroidSchedulers.mainThread())
