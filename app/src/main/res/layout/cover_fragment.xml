@@ -2,13 +2,13 @@
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:squareImageView="http://schemas.android.com/apk/de.danoeh.antennapod"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/cover_fragment"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="8dp">
+    android:gravity="center"
+    android:paddingHorizontal="8dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/coverHolder"
@@ -21,11 +21,10 @@
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_gravity="center"
-            android:layout_marginHorizontal="32dp"
+            android:layout_marginHorizontal="16dp"
             android:foreground="@drawable/cover_fragment_ripple_border"
             android:importantForAccessibility="no"
             android:scaleType="fitCenter"
-            squareImageView:direction="minimum"
             app:layout_constraintDimensionRatio="1:1"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -51,134 +50,79 @@
         android:id="@+id/cover_fragment_text_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginVertical="8dp"
         android:gravity="center"
         android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/txtvPodcastTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="?android:selectableItemBackground"
-            android:ellipsize="none"
-            android:gravity="center_horizontal"
-            android:maxLines="2"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp"
-            android:textColor="?android:attr/textColorSecondary"
-            android:textIsSelectable="false"
-            android:textSize="@dimen/text_size_small"
-            tools:text="Podcast" />
 
         <TextView
             android:id="@+id/txtvEpisodeTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="none"
-            android:gravity="center_horizontal"
+            android:layout_marginHorizontal="16dp"
+            android:gravity="start"
             android:maxLines="2"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textIsSelectable="false"
-            android:textSize="@dimen/text_size_small"
-            android:layout_marginBottom="32dp"
+            android:textAppearance="?attr/textAppearanceTitleLarge"
+            android:textColor="?attr/colorOnSurface"
             tools:text="Episode" />
 
+        <TextView
+            android:id="@+id/txtvPodcastTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:background="?attr/selectableItemBackground"
+            android:ellipsize="end"
+            android:gravity="start|center_vertical"
+            android:maxLines="2"
+            android:minHeight="36dp"
+            android:paddingVertical="4dp"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            tools:text="Podcast" />
+
     </LinearLayout>
 
-    <LinearLayout
-        android:id="@+id/episode_details"
+    <com.google.android.material.button.MaterialButtonGroup
+        android:id="@+id/chapterButton"
         android:layout_width="wrap_content"
-        android:layout_height="36dp"
-        android:baselineAligned="false"
-        android:orientation="horizontal"
-        android:layout_gravity="center_horizontal"
-        android:paddingLeft="8dp"
-        android:paddingRight="8dp">
+        android:layout_height="wrap_content"
+        android:layoutDirection="ltr"
+        android:visibility="gone"
+        style="@style/Widget.Material3.MaterialButtonGroup.Connected"
+        tools:visibility="visible">
 
-        <LinearLayout
-            android:id="@+id/openDescription"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="8dp"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/butPrevChapter"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/prev_chapter"
+            style="@style/Widget.Material3.Button.IconButton"
+            app:icon="@drawable/ic_chapter_prev"
+            app:iconGravity="textStart" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/chapters_label"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:paddingHorizontal="8dp"
-            android:background="@drawable/grey_border"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:minWidth="150dp"
-            android:layout_weight="1"
-            android:orientation="horizontal">
+            android:text="@string/chapters_label"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            style="@style/Widget.Material3.Button.TextButton"
+            app:iconTint="?attr/colorOnSurfaceVariant"
+            app:icon="@drawable/ic_player_chapters"
+            app:iconGravity="textStart" />
 
-            <ImageView
-                android:id="@+id/description_icon"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:contentDescription="@string/shownotes_contentdescription"
-                android:padding="2dp"
-                app:srcCompat="@drawable/ic_info" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/butNextChapter"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/next_chapter"
+            style="@style/Widget.Material3.Button.IconButton"
+            app:icon="@drawable/ic_chapter_next"
+            app:iconGravity="textStart" />
 
-            <TextView
-                android:id="@+id/shownotes_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="none"
-                android:layout_marginLeft="2dp"
-                android:layout_marginStart="2dp"
-                android:gravity="center_horizontal"
-                android:maxLines="2"
-                android:text="@string/shownotes_label"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="16sp" />
-
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/chapterButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="8dp"
-            android:layout_weight="1"
-            android:background="@drawable/grey_border"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:minWidth="150dp"
-            android:orientation="horizontal"
-            android:visibility="gone"
-            tools:visibility="visible">
-
-            <ImageButton
-                android:id="@+id/butPrevChapter"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/prev_chapter"
-                android:scaleType="fitCenter"
-                app:srcCompat="@drawable/ic_chapter_prev" />
-
-            <TextView
-                android:id="@+id/chapters_label"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="@string/chapters_label"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="@dimen/text_size_navdrawer" />
-
-            <ImageButton
-                android:id="@+id/butNextChapter"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/next_chapter"
-                android:scaleType="fitCenter"
-                app:srcCompat="@drawable/ic_chapter_next" />
-
-        </LinearLayout>
-
-    </LinearLayout>
+    </com.google.android.material.button.MaterialButtonGroup>
 
 </LinearLayout>

@@ -96,6 +96,7 @@ dependencies {
     implementation libs.androidx.coordinatorlayout
     implementation libs.androidx.core
     implementation libs.androidx.fragment
+    implementation libs.androidx.graphics.shapes
     implementation libs.androidx.gridlayout
     implementation libs.androidx.media
     implementation libs.androidx.palette

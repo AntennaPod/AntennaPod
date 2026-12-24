@@ -324,6 +324,7 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
 
         @Override
         public void onSlide(@NonNull View view, float slideOffset) {
+            slideBottomNavigation(slideOffset);
             AudioPlayerFragment audioPlayer = (AudioPlayerFragment) getSupportFragmentManager()
                     .findFragmentByTag(AudioPlayerFragment.TAG);
             if (audioPlayer == null) {
@@ -388,6 +389,18 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
         return sheetBehavior;
     }
 
+    private void slideBottomNavigation(float slideOffset) {
+        if (bottomNavigation != null) {
+            View navigation = findViewById(R.id.bottomNavigationView);
+            navigation.setTranslationY(navigation.getHeight() * Math.max(0, slideOffset));
+            navigation.setVisibility(slideOffset >= 1 ? View.INVISIBLE : View.VISIBLE);
+        }
+        if (slideOffset == 0 || slideOffset == 1) {
+            findViewById(R.id.bottom_padding).setBackgroundColor(ThemeUtils.getColorFromAttr(this,
+                    slideOffset == 1 ? R.attr.colorSurface : R.attr.colorSurfaceContainer));
+        }
+    }
+
     private void updateInsets() {
         setPlayerVisible(findViewById(R.id.audioplayerFragment).getVisibility() == View.VISIBLE);
     }
@@ -401,6 +414,7 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
             }
             bottomSheetCallback.onStateChanged(null, getBottomSheet().getState()); // Update toolbar visibility
         } else {
+            slideBottomNavigation(0);
             getBottomSheet().setState(BottomSheetBehavior.STATE_COLLAPSED);
         }
         View bottomPaddingView = findViewById(R.id.bottom_padding);
@@ -409,6 +423,13 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
         bottomPaddingView.setLayoutParams(params);
 
         int externalPlayerHeight = (int) getResources().getDimension(R.dimen.external_player_height);
+        if (bottomNavigation != null) {
+            View navigation = findViewById(R.id.bottomNavigationView);
+            params = (ViewGroup.MarginLayoutParams) navigation.getLayoutParams();
+            params.topMargin = visible ? -params.height : 0;
+            navigation.setLayoutParams(params);
+            externalPlayerHeight += params.height;
+        }
         FragmentContainerView mainView = findViewById(R.id.main_content_view);
         params = (ViewGroup.MarginLayoutParams) mainView.getLayoutParams();
         params.setMargins(systemBarInsets.left, 0, systemBarInsets.right, (visible ? externalPlayerHeight : 0));

@@ -13,17 +13,16 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:gravity="center_vertical"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:paddingHorizontal="12dp">
 
-        <ImageView
+        <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/imgvCover"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:adjustViewBounds="true"
-            android:cropToPadding="true"
-            android:maxWidth="96dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:scaleType="fitCenter"
             android:background="@color/non_square_icon_background"
+            app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.Small"
             tools:src="@tools:sample/avatars" />
 
         <LinearLayout
@@ -31,8 +30,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:layout_marginLeft="16dp"
-            android:layout_marginStart="16dp">
+            android:layout_marginHorizontal="12dp">
 
             <TextView
                 android:id="@+id/txtvTitle"
@@ -40,31 +38,32 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                style="@style/Base.TextAppearance.AppCompat.Body1"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:textColor="?attr/colorOnSurface"
                 tools:text="Episode title that is too long and will cause the text to wrap" />
 
             <TextView
                 android:id="@+id/txtvAuthor"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="?android:attr/textColorSecondary"
                 android:ellipsize="end"
                 android:maxLines="1"
-                style="@style/TextAppearance.AppCompat.Body1"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 tools:text="Episode author that is too long and will cause the text to wrap" />
 
         </LinearLayout>
 
         <de.danoeh.antennapod.ui.screen.playback.PlayButton
             android:id="@+id/butPlay"
-            android:layout_width="52dp"
-            android:layout_height="match_parent"
-            android:contentDescription="@string/pause_label"
-            android:background="?attr/selectableItemBackground"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/play_label"
+            android:background="@drawable/bg_player_play"
             android:scaleType="fitCenter"
             android:padding="8dp"
             app:srcCompat="@drawable/ic_play_48dp"
-            tools:src="@drawable/ic_play_48dp" />
+            app:tint="?attr/colorOnPrimary" />
 
     </LinearLayout>
 
