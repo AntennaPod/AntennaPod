@@ -28,6 +28,7 @@ import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import de.danoeh.antennapod.event.MessageEvent;
+import de.danoeh.antennapod.event.StatisticsEvent;
 import de.danoeh.antennapod.event.FeedItemEvent;
 import de.danoeh.antennapod.event.PlayerErrorEvent;
 import de.danoeh.antennapod.event.StreamingConfirmationEvent;
@@ -1071,6 +1072,19 @@ public class Media3PlaybackService extends MediaLibraryService {
             currentPlayable = null;
             PlaybackPreferences.writeNoMediaPlaying();
             EventBus.getDefault().post(new PlayerStatusEvent());
+        }
+    }
+
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    @SuppressWarnings("unused")
+    public void onStatisticsReset(StatisticsEvent event) {
+        // The service keeps its own copy of the loaded episode. Without this, the next
+        // position save would add newly played time to the pre-reset played duration
+        // and write the whole value back, undoing the reset (issue #8859).
+        // StatisticsEvent is also posted when the statistics filter changes, so only
+        // react to an actual reset.
+        if (event.isStatisticsReset() && currentPlayable != null) {
+            currentPlayable.setPlayedDuration(0);
         }
     }
 

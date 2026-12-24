@@ -142,7 +142,7 @@ public class StatisticsFragment extends PagedToolbarFragment {
         Disposable disposable = Completable.fromFuture(DBWriter.resetStatistics())
                 .subscribeOn(Schedulers.computation())
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(() -> EventBus.getDefault().post(new StatisticsEvent()),
+                .subscribe(() -> EventBus.getDefault().post(new StatisticsEvent(true)),
                         error -> Log.e(TAG, Log.getStackTraceString(error)));
     }
 
@@ -172,3 +172,4 @@ public class StatisticsFragment extends PagedToolbarFragment {
         }
     }
 }
+
