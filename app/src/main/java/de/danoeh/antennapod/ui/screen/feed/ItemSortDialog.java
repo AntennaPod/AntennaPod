@@ -26,6 +26,9 @@ public class ItemSortDialog extends BottomSheetDialogFragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         viewBinding = SortDialogBinding.inflate(inflater);
+        if (getResources().getConfiguration().fontScale > 1.3f) {
+            viewBinding.gridLayout.setColumnCount(1);
+        }
         populateList();
         viewBinding.keepSortedCheckbox.setOnCheckedChangeListener(
                 (buttonView, isChecked) -> ItemSortDialog.this.onSelectionChanged());

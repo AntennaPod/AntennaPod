@@ -6,9 +6,11 @@
     android:layout_width="0dp"
     android:layout_height="wrap_content"
     android:ellipsize="end"
-    android:singleLine="true"
+    android:maxLines="3"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
     android:drawablePadding="8dp"
-    app:drawableTint="?attr/colorOnSecondaryContainer"
+    android:drawableTint="?attr/colorOnPrimary"
     app:layout_gravity="fill_horizontal|center_vertical"
     app:layout_columnWeight="1"
-    style="@style/Widget.Material3.Button.TonalButton" />
+    style="@style/Widget.Material3.Button" />
