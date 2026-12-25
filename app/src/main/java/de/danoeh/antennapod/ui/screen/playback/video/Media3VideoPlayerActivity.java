@@ -285,11 +285,15 @@ public class Media3VideoPlayerActivity extends AppCompatActivity implements Tool
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(media -> {
                     currentMedia = media;
+                    if (media.getMediaType() != MediaType.VIDEO) {
+                        finish();
+                        return;
+                    }
                     FeedItemMenuHandler.onPrepareMenu(viewBinding.controlsView.getToolbar().getMenu(),
                              Collections.singletonList(currentMedia.getItem()));
                     FavoriteAnimation.animateIfNewlyFavorite(viewBinding.controlsView.getToolbar(),
                             R.id.remove_from_favorites_item, currentMedia.getItem());
-                });
+                }, error -> Log.e(TAG, Log.getStackTraceString(error)), this::finish);
     }
 
     @Override
