@@ -39,7 +39,10 @@ public abstract class ItemFilterDialog extends BottomSheetDialogFragment {
         View layout = inflater.inflate(R.layout.filter_dialog, null, false);
         FilterDialogBinding binding = FilterDialogBinding.bind(layout);
         rows = binding.filterRows;
-        FeedItemFilter filter = (FeedItemFilter) getArguments().getSerializable(ARGUMENT_FILTER);
+        String[] filterValues = savedInstanceState == null ? null : savedInstanceState.getStringArray(ARGUMENT_FILTER);
+        if (filterValues == null) {
+            filterValues = ((FeedItemFilter) getArguments().getSerializable(ARGUMENT_FILTER)).getValues();
+        }
 
         //add filter rows
         for (FeedItemFilterGroup item : FeedItemFilterGroup.values()) {
@@ -66,7 +69,7 @@ public abstract class ItemFilterDialog extends BottomSheetDialogFragment {
             }
         });
 
-        for (String filterId : filter.getValues()) {
+        for (String filterId : filterValues) {
             if (!TextUtils.isEmpty(filterId)) {
                 Button button = layout.findViewWithTag(filterId);
                 if (button != null) {
@@ -75,6 +78,12 @@ public abstract class ItemFilterDialog extends BottomSheetDialogFragment {
             }
         }
         return layout;
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putStringArray(ARGUMENT_FILTER, getNewFilterValues().toArray(new String[0]));
     }
 
     @NonNull
