@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Widget.AntennaPod.PlaybackButton" parent="Widget.Material3Expressive.Button">
+        <item name="android:hyphenationFrequency">normal</item>
+        <item name="android:checkable">true</item>
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:layout_marginEnd">4dp</item>
+        <item name="android:minHeight">80dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="iconSize">28dp</item>
+        <item name="iconGravity">textTop</item>
+        <item name="iconPadding">4dp</item>
+    </style>
+</resources>
