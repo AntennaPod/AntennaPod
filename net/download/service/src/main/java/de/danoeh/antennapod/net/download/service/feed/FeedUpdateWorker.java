@@ -145,9 +145,15 @@ public class FeedUpdateWorker extends Worker {
                 .build();
     }
 
-    private void updateNotification(List<Feed> toUpdate) {
-        if (ContextCompat.checkSelfPermission(getApplicationContext(), Manifest.permission.POST_NOTIFICATIONS)
-                == PackageManager.PERMISSION_GRANTED) {
+    @Override
+    public synchronized void onStopped() {
+        super.onStopped();
+        notificationManager.cancel(R.id.notification_updating_feeds);
+    }
+
+    private synchronized void updateNotification(List<Feed> toUpdate) {
+        if (!isStopped() && ContextCompat.checkSelfPermission(getApplicationContext(),
+                Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
             notificationManager.notify(R.id.notification_updating_feeds, createNotification(toUpdate));
         }
     }
