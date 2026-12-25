@@ -2,7 +2,6 @@ package de.danoeh.antennapod.actionbutton;
 
 import android.content.Context;
 import android.view.View;
-import android.widget.Toast;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
@@ -10,11 +9,13 @@ import androidx.annotation.StringRes;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import de.danoeh.antennapod.R;
+import de.danoeh.antennapod.event.MessageEvent;
 import de.danoeh.antennapod.net.download.serviceinterface.DownloadServiceInterface;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedMedia;
 import de.danoeh.antennapod.storage.preferences.UsageStatistics;
 import de.danoeh.antennapod.net.common.NetworkUtils;
+import org.greenrobot.eventbus.EventBus;
 
 public class DownloadActionButton extends ItemActionButton {
     private static final int TIMEOUT_NETWORK_WARN_SECONDS = 300;
@@ -57,8 +58,9 @@ public class DownloadActionButton extends ItemActionButton {
         long timeSinceBypass = System.currentTimeMillis() / 1000 - bypassCellularNetworkWarningTimer;
         boolean shouldBypass = timeSinceBypass < TIMEOUT_NETWORK_WARN_SECONDS;
         if (shouldBypass && bypassCellularNetworkType == BYPASS_TYPE_NOW) {
-            Toast.makeText(context, context.getResources().getQuantityString(R.plurals.mobile_download_notice,
-                    TIMEOUT_NETWORK_WARN_SECONDS / 60, TIMEOUT_NETWORK_WARN_SECONDS / 60), Toast.LENGTH_LONG).show();
+            EventBus.getDefault().post(new MessageEvent(context.getResources().getQuantityString(
+                    R.plurals.mobile_download_notice,
+                    TIMEOUT_NETWORK_WARN_SECONDS / 60, TIMEOUT_NETWORK_WARN_SECONDS / 60)));
         }
         if (NetworkUtils.isEpisodeDownloadAllowed() || shouldBypass) {
             DownloadServiceInterface.get().downloadNow(context, item, bypassCellularNetworkType == BYPASS_TYPE_NOW);
