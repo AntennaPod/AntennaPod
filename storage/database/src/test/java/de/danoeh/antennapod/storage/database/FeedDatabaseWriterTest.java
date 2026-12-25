@@ -27,6 +27,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -316,6 +317,24 @@ public class FeedDatabaseWriterTest {
             assertTrue(item.getPubDate().getTime() >= lastDate.getTime());
             lastDate = item.getPubDate();
         }
+    }
+
+    @Test
+    public void testGetNextInQueueItemNotInQueue() {
+        Feed feed = createFeed();
+        for (int i = 0; i < 3; i++) {
+            feed.getItems().add(createItem("item-" + i, "Item " + i, feed));
+        }
+        PodDBAdapter adapter = PodDBAdapter.getInstance();
+        adapter.open();
+        adapter.setCompleteFeed(feed);
+        // The finished episode (item 0) is no longer in the queue
+        adapter.setQueue(feed.getItems().subList(1, 3));
+        adapter.close();
+
+        assertEquals(feed.getItems().get(1).getId(), DBReader.getNextInQueue(feed.getItems().get(0)).getId());
+        assertEquals(feed.getItems().get(2).getId(), DBReader.getNextInQueue(feed.getItems().get(1)).getId());
+        assertNull(DBReader.getNextInQueue(feed.getItems().get(2)));
     }
 
     private Feed createFeed() {
