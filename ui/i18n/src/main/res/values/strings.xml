@@ -974,6 +974,8 @@
     <!-- Widget settings -->
     <string name="widget_settings">Widget settings</string>
     <string name="widget_create_button">Create widget</string>
+    <string name="widget_playback_buttons">Playback buttons</string>
+    <string name="widget_background">Background</string>
     <string name="widget_opacity">Opacity</string>
     <string name="cover_as_background">Cover as background</string>
 
