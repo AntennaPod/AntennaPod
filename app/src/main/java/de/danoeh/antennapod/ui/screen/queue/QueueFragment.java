@@ -214,8 +214,8 @@ public class QueueFragment extends Fragment implements MaterialToolbar.OnMenuIte
         if (queue == null) {
             return;
         }
-        for (String downloadUrl : event.getUrls()) {
-            int pos = EpisodeDownloadEvent.indexOfItemWithDownloadUrl(queue, downloadUrl);
+        for (Long mediaId : event.getMediaIds()) {
+            int pos = EpisodeDownloadEvent.indexOfItemWithMediaId(queue, mediaId);
             if (pos >= 0) {
                 recyclerAdapter.notifyItemChangedCompat(pos);
             }

@@ -276,12 +276,12 @@ public class ItemFragment extends Fragment {
     private void updateButtons() {
         viewBinding.circularProgressBar.setVisibility(View.GONE);
         if (item.hasMedia()) {
-            if (DownloadServiceInterface.get().isDownloadingEpisode(item.getMedia().getDownloadUrl())) {
+            if (DownloadServiceInterface.get().isDownloadingEpisode(item.getMedia().getId())) {
                 viewBinding.circularProgressBar.setVisibility(View.VISIBLE);
                 viewBinding.circularProgressBar.setPercentage(0.01f * Math.max(1,
-                        DownloadServiceInterface.get().getProgress(item.getMedia().getDownloadUrl())), item);
+                        DownloadServiceInterface.get().getProgress(item.getMedia().getId())), item);
                 viewBinding.circularProgressBar.setIndeterminate(
-                        DownloadServiceInterface.get().isEpisodeQueued(item.getMedia().getDownloadUrl()));
+                        DownloadServiceInterface.get().isEpisodeQueued(item.getMedia().getId()));
             }
         }
         FeedMedia media = item.getMedia();
@@ -310,7 +310,7 @@ public class ItemFragment extends Fragment {
             } else {
                 actionButton1 = new StreamActionButton(item);
             }
-            if (DownloadServiceInterface.get().isDownloadingEpisode(media.getDownloadUrl())) {
+            if (DownloadServiceInterface.get().isDownloadingEpisode(media.getId())) {
                 actionButton2 = new CancelDownloadActionButton(item);
             } else if (item.getFeed().isLocalFeed() || media.isDownloaded()) {
                 actionButton2 = new DeleteActionButton(item);
@@ -375,7 +375,7 @@ public class ItemFragment extends Fragment {
         if (item == null || item.getMedia() == null) {
             return;
         }
-        if (!event.getUrls().contains(item.getMedia().getDownloadUrl())) {
+        if (!event.getMediaIds().contains(item.getMedia().getId())) {
             return;
         }
         if (itemsLoaded && getActivity() != null) {

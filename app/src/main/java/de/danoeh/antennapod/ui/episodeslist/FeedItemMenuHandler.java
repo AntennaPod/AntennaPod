@@ -73,7 +73,7 @@ public class FeedItemMenuHandler {
         for (FeedItem item : selectedItems) {
             final boolean hasMedia = item.getMedia() != null;
             final boolean isDownloading = hasMedia
-                    && DownloadServiceInterface.get().isDownloadingEpisode(item.getMedia().getDownloadUrl());
+                    && DownloadServiceInterface.get().isDownloadingEpisode(item.getMedia().getId());
             canRemoveFromQueue |= item.isTagged(FeedItem.TAG_QUEUE);
             canAddToQueue |= hasMedia && !item.isTagged(FeedItem.TAG_QUEUE);
             canVisitWebsite |= !item.getFeed().isLocalFeed() && ShareUtils.hasLinkToShare(item);

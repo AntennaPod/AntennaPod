@@ -90,7 +90,7 @@ public class DownloadActionButton extends ItemActionButton {
     }
 
     private boolean shouldNotDownload(@NonNull FeedMedia media) {
-        boolean isDownloading = DownloadServiceInterface.get().isDownloadingEpisode(media.getDownloadUrl());
+        boolean isDownloading = DownloadServiceInterface.get().isDownloadingEpisode(media.getId());
         return isDownloading || media.isDownloaded();
     }
 }

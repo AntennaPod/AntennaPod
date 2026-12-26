@@ -224,7 +224,7 @@ public class DBWriter {
                     context.sendBroadcast(MediaButtonStarter.createIntent(context, KeyEvent.KEYCODE_MEDIA_STOP));
                 }
                 if (!item.getFeed().isLocalFeed()) {
-                    if (DownloadServiceInterface.get().isDownloadingEpisode(item.getMedia().getDownloadUrl())) {
+                    if (DownloadServiceInterface.get().isDownloadingEpisode(item.getMedia().getId())) {
                         DownloadServiceInterface.get().cancel(context, item.getMedia());
                     }
                     if (item.getMedia().isDownloaded()) {

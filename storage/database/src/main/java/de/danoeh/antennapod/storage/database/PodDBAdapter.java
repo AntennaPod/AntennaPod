@@ -1217,19 +1217,19 @@ public class PodDBAdapter {
         return db.rawQuery(query, null);
     }
 
-    public final Cursor getFeedItemCursorByUrl(List<String> urls) {
-        if (urls.size() > IN_OPERATOR_MAXIMUM) {
+    public final Cursor getFeedItemCursorByMediaIds(List<Long> mediaIds) {
+        if (mediaIds.size() > IN_OPERATOR_MAXIMUM) {
             throw new IllegalArgumentException("number of IDs must not be larger than " + IN_OPERATOR_MAXIMUM);
         }
-        StringBuilder urlsString = new StringBuilder();
-        for (int i = 0; i < urls.size(); i++) {
+        StringBuilder idsString = new StringBuilder();
+        for (int i = 0; i < mediaIds.size(); i++) {
             if (i != 0) {
-                urlsString.append(",");
+                idsString.append(",");
             }
-            urlsString.append(DatabaseUtils.sqlEscapeString(urls.get(i)));
+            idsString.append(mediaIds.get(i));
         }
         final String query = SELECT_FEED_ITEMS_AND_MEDIA
-                + " WHERE " + KEY_DOWNLOAD_URL + " IN (" + urlsString + ")"
+                + " WHERE " + TABLE_NAME_FEED_MEDIA + "." + KEY_ID + " IN (" + idsString + ")"
                 + " ORDER BY " + KEY_LAST_PLAYED_TIME_HISTORY + " DESC";
         return db.rawQuery(query, null);
     }
