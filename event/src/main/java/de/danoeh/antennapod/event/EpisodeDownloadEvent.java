@@ -8,20 +8,20 @@ import java.util.Map;
 import java.util.Set;
 
 public class EpisodeDownloadEvent {
-    private final Map<String, DownloadStatus> map;
+    private final Map<Long, DownloadStatus> map;
 
-    public EpisodeDownloadEvent(Map<String, DownloadStatus> map) {
+    public EpisodeDownloadEvent(Map<Long, DownloadStatus> map) {
         this.map = map;
     }
 
-    public Set<String> getUrls() {
+    public Set<Long> getMediaIds() {
         return map.keySet();
     }
 
-    public static int indexOfItemWithDownloadUrl(List<FeedItem> items, String downloadUrl) {
+    public static int indexOfItemWithMediaId(List<FeedItem> items, long mediaId) {
         for (int i = 0; i < items.size(); i++) {
             FeedItem item = items.get(i);
-            if (item != null && item.getMedia() != null && item.getMedia().getDownloadUrl().equals(downloadUrl)) {
+            if (item != null && item.getMedia() != null && item.getMedia().getId() == mediaId) {
                 return i;
             }
         }

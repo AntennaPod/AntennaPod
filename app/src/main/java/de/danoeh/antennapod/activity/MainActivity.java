@@ -235,15 +235,16 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
         WorkManager.getInstance(this)
                 .getWorkInfosByTagLiveData(DownloadServiceInterface.WORK_TAG)
                 .observe(this, workInfos -> {
-                    Map<String, DownloadStatus> updatedEpisodes = new HashMap<>();
+                    Map<Long, DownloadStatus> updatedEpisodes = new HashMap<>();
                     for (WorkInfo workInfo : workInfos) {
-                        String downloadUrl = null;
+                        Long mediaId = null;
                         for (String tag : workInfo.getTags()) {
-                            if (tag.startsWith(DownloadServiceInterface.WORK_TAG_EPISODE_URL)) {
-                                downloadUrl = tag.substring(DownloadServiceInterface.WORK_TAG_EPISODE_URL.length());
+                            if (tag.startsWith(DownloadServiceInterface.WORK_TAG_EPISODE_ID)) {
+                                mediaId = Long.parseLong(tag.substring(
+                                        DownloadServiceInterface.WORK_TAG_EPISODE_ID.length()));
                             }
                         }
-                        if (downloadUrl == null) {
+                        if (mediaId == null) {
                             continue;
                         }
                         int status;
@@ -260,10 +261,10 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
                             status = DownloadStatus.STATE_QUEUED;
                             progress = 0;
                         }
-                        if (updatedEpisodes.containsKey(downloadUrl) && status == DownloadStatus.STATE_COMPLETED) {
+                        if (updatedEpisodes.containsKey(mediaId) && status == DownloadStatus.STATE_COMPLETED) {
                             continue; // In case of a duplicate, prefer running/queued over completed
                         }
-                        updatedEpisodes.put(downloadUrl, new DownloadStatus(status, progress));
+                        updatedEpisodes.put(mediaId, new DownloadStatus(status, progress));
                     }
                     DownloadServiceInterface.get().setCurrentDownloads(updatedEpisodes);
                     EventBus.getDefault().postSticky(new EpisodeDownloadEvent(updatedEpisodes));

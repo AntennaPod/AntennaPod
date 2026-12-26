@@ -69,7 +69,7 @@ public class CompletedDownloadsFragment extends Fragment
     public static final String ARG_SHOW_LOGS = "show_logs";
     private static final String KEY_UP_ARROW = "up_arrow";
 
-    private Set<String> runningDownloads = new HashSet<>();
+    private Set<Long> runningDownloads = new HashSet<>();
     private List<FeedItem> items = new ArrayList<>();
     private CompletedDownloadsListAdapter adapter;
     private EpisodeItemListRecyclerView recyclerView;
@@ -206,10 +206,10 @@ public class CompletedDownloadsFragment extends Fragment
 
     @Subscribe(sticky = true, threadMode = ThreadMode.MAIN)
     public void onEventMainThread(EpisodeDownloadEvent event) {
-        Set<String> newRunningDownloads = new HashSet<>();
-        for (String url : event.getUrls()) {
-            if (DownloadServiceInterface.get().isDownloadingEpisode(url)) {
-                newRunningDownloads.add(url);
+        Set<Long> newRunningDownloads = new HashSet<>();
+        for (Long mediaId : event.getMediaIds()) {
+            if (DownloadServiceInterface.get().isDownloadingEpisode(mediaId)) {
+                newRunningDownloads.add(mediaId);
             }
         }
         if (!newRunningDownloads.equals(runningDownloads)) {
@@ -217,8 +217,8 @@ public class CompletedDownloadsFragment extends Fragment
             loadItems();
             return; // Refreshed anyway
         }
-        for (String downloadUrl : event.getUrls()) {
-            int pos = EpisodeDownloadEvent.indexOfItemWithDownloadUrl(items, downloadUrl);
+        for (Long mediaId : event.getMediaIds()) {
+            int pos = EpisodeDownloadEvent.indexOfItemWithMediaId(items, mediaId);
             if (pos >= 0) {
                 adapter.notifyItemChangedCompat(pos);
             }
@@ -313,17 +313,17 @@ public class CompletedDownloadsFragment extends Fragment
             List<FeedItem> downloadedItems = DBReader.getEpisodes(0, Integer.MAX_VALUE,
                     new FeedItemFilter(FeedItemFilter.DOWNLOADED, FeedItemFilter.INCLUDE_ALL_FEED_STATES), sortOrder);
 
-            List<String> mediaUrls = new ArrayList<>();
+            List<Long> mediaIds = new ArrayList<>();
             if (runningDownloads == null) {
                 return downloadedItems;
             }
-            for (String url : runningDownloads) {
-                if (EpisodeDownloadEvent.indexOfItemWithDownloadUrl(downloadedItems, url) != -1) {
+            for (Long mediaId : runningDownloads) {
+                if (EpisodeDownloadEvent.indexOfItemWithMediaId(downloadedItems, mediaId) != -1) {
                     continue; // Already in list
                 }
-                mediaUrls.add(url);
+                mediaIds.add(mediaId);
             }
-            List<FeedItem> currentDownloads = DBReader.getFeedItemsWithUrl(mediaUrls);
+            List<FeedItem> currentDownloads = DBReader.getFeedItemsWithMediaIds(mediaIds);
             currentDownloads.addAll(downloadedItems);
             return currentDownloads;
         })

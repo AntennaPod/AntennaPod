@@ -158,7 +158,7 @@ public class EpisodeMultiSelectActionHandler {
             if (feedItem.getMedia().isDownloaded()) {
                 countHasMedia++;
                 DBWriter.deleteFeedMediaOfItem(activity, feedItem.getMedia());
-            } else if (DownloadServiceInterface.get().isDownloadingEpisode(feedItem.getMedia().getDownloadUrl())) {
+            } else if (DownloadServiceInterface.get().isDownloadingEpisode(feedItem.getMedia().getId())) {
                 countHasMedia++;
                 DownloadServiceInterface.get().cancel(activity, feedItem.getMedia());
             }
