@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Widget.AntennaPod.PlaybackButton" parent="Widget.Material3Expressive.Button">
+        <item name="materialThemeOverlay">@style/ThemeOverlay.AntennaPod.PlaybackButton</item>
         <item name="android:hyphenationFrequency">normal</item>
         <item name="android:checkable">true</item>
         <item name="android:layout_marginStart">4dp</item>
@@ -11,5 +12,10 @@
         <item name="iconSize">28dp</item>
         <item name="iconGravity">textTop</item>
         <item name="iconPadding">4dp</item>
+    </style>
+
+    <style name="ThemeOverlay.AntennaPod.PlaybackButton" parent="ThemeOverlay.Material3Expressive.Button.Filled">
+        <item name="colorContainerChecked">?attr/colorSecondaryContainer</item>
+        <item name="colorOnContainerChecked">?attr/colorOnSecondaryContainer</item>
     </style>
 </resources>

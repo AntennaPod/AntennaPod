@@ -9,6 +9,7 @@
     tools:context="de.danoeh.antennapod.ui.widget.WidgetConfigActivity">
 
     <FrameLayout
+        android:id="@+id/widget_config_background"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"

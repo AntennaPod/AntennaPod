@@ -6,8 +6,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.drawable.ShapeDrawable;
 import android.os.Bundle;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.TextView;
 import com.bumptech.glide.Glide;
@@ -58,6 +63,7 @@ public class WidgetConfigActivity extends ToolbarActivity {
         opacityTextView = findViewById(R.id.widget_opacity_textView);
         opacitySeekBar = findViewById(R.id.widget_opacity_seekBar);
         widgetPreview = findViewById(R.id.widgetLayout);
+        showWallpaperBehindPreview();
         findViewById(R.id.butConfirm).setOnClickListener(v -> confirmCreateWidget());
         opacitySeekBar.setLabelFormatter(value -> String.format(Locale.getDefault(), "%d%%", Math.round(value)));
         opacitySeekBar.addOnChangeListener((slider, value, fromUser) -> updateOpacity());
@@ -90,8 +96,20 @@ public class WidgetConfigActivity extends ToolbarActivity {
         displayPreviewPanel();
     }
 
+    private void showWallpaperBehindPreview() {
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+        getWindow().setFormat(PixelFormat.TRANSLUCENT);
+        ShapeDrawable cutout = new ShapeDrawable();
+        cutout.getPaint().setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+        findViewById(R.id.widget_config_background).setBackground(cutout);
+    }
+
     private void setInitialState() {
         SharedPreferences prefs = getSharedPreferences(PlayerWidget.PREFS_NAME, Context.MODE_PRIVATE);
+        if (prefs.contains(PlayerWidget.KEY_WIDGET_COLOR + appWidgetId)) {
+            TextView confirm = findViewById(R.id.butConfirm);
+            confirm.setText(R.string.widget_save_changes);
+        }
         ckPlaybackSpeed.setChecked(prefs.getBoolean(PlayerWidget.KEY_WIDGET_PLAYBACK_SPEED + appWidgetId, false));
         ckRewind.setChecked(prefs.getBoolean(PlayerWidget.KEY_WIDGET_REWIND + appWidgetId, false));
         ckFastForward.setChecked(prefs.getBoolean(PlayerWidget.KEY_WIDGET_FAST_FORWARD + appWidgetId, false));
