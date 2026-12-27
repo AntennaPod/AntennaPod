@@ -80,8 +80,7 @@ public class FeedUpdateWorker extends Worker {
                     continue;
                 }
                 if (isAutomaticRefresh && isAutomaticRefreshEnabled
-                        && feed.getLastRefreshAttempt() > System.currentTimeMillis() - JOB_SCHEDULE_TIME_VARIATION
-                            - TimeUnit.MINUTES.toMillis(UserPreferences.getUpdateInterval())) {
+                        && isRecentlyRefreshed(feed, System.currentTimeMillis())) {
                     // Recently updated, no need to automatically check again
                     itr.remove();
                     continue;
@@ -255,5 +254,10 @@ public class FeedUpdateWorker extends Worker {
             DBWriter.updateFeedDownloadURL(request.getSource(), feedHandlerResult.redirectUrl);
         }
         return savedFeed;
+    }
+
+    static boolean isRecentlyRefreshed(Feed feed, long currentTimeMillis) {
+        return feed.getLastRefreshAttempt() > currentTimeMillis + JOB_SCHEDULE_TIME_VARIATION
+                - TimeUnit.MINUTES.toMillis(UserPreferences.getUpdateInterval());
     }
 }
