@@ -400,7 +400,9 @@ def main():
         )
 
     rows = sorted(commit_rows + pr_rows, key=lambda row: row["datetime"])
-    filename = base_name + " - " + head_name + " changelog.csv"
+    filename = "changelog_{}-{}_{}_{}-{}.csv".format(
+        OWNER, REPO, datetime.now().strftime("%y%m%d"),
+        base_name.replace("/", "-"), head_name.replace("/", "-"))
     with open(filename, "w", newline="", encoding="utf-8") as output_file:
         writer = csv.writer(output_file)
         writer.writerow(
