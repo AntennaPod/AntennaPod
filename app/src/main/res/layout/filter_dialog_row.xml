@@ -7,6 +7,7 @@
     android:layout_height="wrap_content"
     android:weightSum="2"
     style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+    app:innerCornerSize="?attr/shapeCornerSizeSmall"
     app:singleSelection="true">
 
     <Button
