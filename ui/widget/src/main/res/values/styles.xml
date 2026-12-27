@@ -2,6 +2,7 @@
 <resources>
     <style name="Widget.AntennaPod.PlaybackButton" parent="Widget.Material3Expressive.Button">
         <item name="materialThemeOverlay">@style/ThemeOverlay.AntennaPod.PlaybackButton</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.Full</item>
         <item name="android:hyphenationFrequency">normal</item>
         <item name="android:checkable">true</item>
         <item name="android:layout_marginStart">4dp</item>
