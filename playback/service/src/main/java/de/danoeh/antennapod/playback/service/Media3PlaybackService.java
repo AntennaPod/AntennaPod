@@ -1019,13 +1019,14 @@ public class Media3PlaybackService extends MediaLibraryService {
         if (libraryChangeDisposable != null) {
             libraryChangeDisposable.dispose();
         }
+        // Debounce, so that a burst of changes only triggers one refresh
         libraryChangeDisposable = Single.timer(500, TimeUnit.MILLISECONDS)
                 .observeOn(Schedulers.io())
-                .map(ignored -> sessionCallback.loadOpenListCounts())
+                .map(ignored -> DBReader.getFeedList())
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(counts -> {
+                .subscribe(feeds -> {
                     if (mediaSession != null) {
-                        sessionCallback.notifyLibraryChanged(mediaSession, counts);
+                        sessionCallback.notifyLibraryChanged(mediaSession, feeds);
                     }
                 }, error -> Log.e(TAG, "Failed to notify library change", error));
     }

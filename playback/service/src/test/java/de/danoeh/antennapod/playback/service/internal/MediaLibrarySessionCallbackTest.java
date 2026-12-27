@@ -12,6 +12,7 @@ import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationQueue;
 import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationQueueStub;
 import de.danoeh.antennapod.playback.base.MediaItemAdapter;
 import de.danoeh.antennapod.storage.database.FeedDatabaseWriter;
+import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.PodDBAdapter;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
@@ -28,10 +29,6 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.mock;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 @RunWith(RobolectricTestRunner.class)
@@ -111,24 +108,14 @@ public class MediaLibrarySessionCallbackTest {
     }
 
     @Test
-    public void notifyLibraryChangedRefreshesOpenLists() {
+    public void notifyLibraryChangedRefreshesAllLists() {
         FeedMedia media = seedEpisode();
         MediaLibraryService.MediaLibrarySession librarySession = mock(MediaLibraryService.MediaLibrarySession.class);
-        String feedList = "FeedId:" + media.getItem().getFeedId();
-        callback.onSubscribe(librarySession, controllerInfo, "queue", null);
-        callback.onSubscribe(librarySession, controllerInfo, feedList, null);
-        MediaSession.ControllerInfo otherBrowser = mock(MediaSession.ControllerInfo.class);
-        callback.onSubscribe(librarySession, otherBrowser, "queue", null);
-        callback.onUnsubscribe(librarySession, otherBrowser, "queue");
-        callback.onSubscribe(librarySession, controllerInfo, "downloads", null);
-        callback.onUnsubscribe(librarySession, controllerInfo, "downloads");
-        callback.onSubscribe(librarySession, otherBrowser, "episodes", null);
-        callback.onDisconnected(librarySession, otherBrowser);
-        callback.notifyLibraryChanged(librarySession, callback.loadOpenListCounts());
-        verify(librarySession).notifyChildrenChanged("queue", 0, null);
-        verify(librarySession).notifyChildrenChanged(feedList, 1, null);
-        verify(librarySession, never()).notifyChildrenChanged(eq("downloads"), anyInt(), any());
-        verify(librarySession, never()).notifyChildrenChanged(eq("episodes"), anyInt(), any());
+        callback.notifyLibraryChanged(librarySession, DBReader.getFeedList());
+        for (String mediaId : new String[] {"root", "queue", "downloads", "episodes", "subscriptions",
+                "continue_listening", "FeedId:" + media.getItem().getFeedId()}) {
+            verify(librarySession).notifyChildrenChanged(mediaId, Integer.MAX_VALUE, null);
+        }
     }
 
     private FeedMedia seedEpisode() {
