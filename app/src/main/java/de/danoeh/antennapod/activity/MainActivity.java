@@ -82,6 +82,7 @@ import de.danoeh.antennapod.ui.screen.rating.RatingDialogManager;
 import de.danoeh.antennapod.ui.screen.subscriptions.SubscriptionFragment;
 import de.danoeh.antennapod.ui.statistics.StatisticsFragment;
 import de.danoeh.antennapod.ui.common.BottomSheetBackPressedCallback;
+import de.danoeh.antennapod.ui.widget.WidgetUpdaterWorker;
 import org.apache.commons.lang3.ArrayUtils;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -317,6 +318,7 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
                     controller.stop();
                 });
                 PlaybackPreferences.writeNoMediaPlaying();
+                WidgetUpdaterWorker.enqueueWork(MainActivity.this);
                 setPlayerVisible(false);
                 bottomSheetBackPressedCallback.setEnabled(false);
             }

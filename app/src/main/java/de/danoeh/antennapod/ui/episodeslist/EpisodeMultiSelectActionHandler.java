@@ -25,6 +25,7 @@ import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import de.danoeh.antennapod.storage.preferences.SynchronizationSettings;
 import de.danoeh.antennapod.ui.share.ShareDialog;
 import de.danoeh.antennapod.ui.view.LocalDeleteModal;
+import de.danoeh.antennapod.ui.widget.WidgetUpdaterWorker;
 
 import org.greenrobot.eventbus.EventBus;
 
@@ -197,6 +198,7 @@ public class EpisodeMultiSelectActionHandler {
             episode.getMedia().setPosition(0);
             if (PlaybackPreferences.getCurrentlyPlayingFeedMediaId() == episode.getMedia().getId()) {
                 PlaybackPreferences.writeNoMediaPlaying();
+                WidgetUpdaterWorker.enqueueWork(activity);
                 EventBus.getDefault().post(new PlaybackServiceEvent(PlaybackServiceEvent.Action.SERVICE_SHUT_DOWN));
                 PlaybackController.bindToMedia3Service(activity, controller -> {
                     controller.clearMediaItems();
