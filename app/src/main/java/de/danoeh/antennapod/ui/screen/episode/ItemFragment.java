@@ -276,12 +276,12 @@ public class ItemFragment extends Fragment {
     private void updateButtons() {
         viewBinding.circularProgressBar.setVisibility(View.GONE);
         if (item.hasMedia()) {
-            if (DownloadServiceInterface.get().isDownloadingEpisode(item.getMedia().getId())) {
+            if (DownloadServiceInterface.get().isDownloadingEpisode(item.getMedia())) {
                 viewBinding.circularProgressBar.setVisibility(View.VISIBLE);
                 viewBinding.circularProgressBar.setPercentage(0.01f * Math.max(1,
-                        DownloadServiceInterface.get().getProgress(item.getMedia().getId())), item);
+                        DownloadServiceInterface.get().getProgress(item.getMedia())), item);
                 viewBinding.circularProgressBar.setIndeterminate(
-                        DownloadServiceInterface.get().isEpisodeQueued(item.getMedia().getId()));
+                        DownloadServiceInterface.get().isEpisodeQueued(item.getMedia()));
             }
         }
         FeedMedia media = item.getMedia();
@@ -310,7 +310,7 @@ public class ItemFragment extends Fragment {
             } else {
                 actionButton1 = new StreamActionButton(item);
             }
-            if (DownloadServiceInterface.get().isDownloadingEpisode(media.getId())) {
+            if (DownloadServiceInterface.get().isDownloadingEpisode(media)) {
                 actionButton2 = new CancelDownloadActionButton(item);
             } else if (item.getFeed().isLocalFeed() || media.isDownloaded()) {
                 actionButton2 = new DeleteActionButton(item);

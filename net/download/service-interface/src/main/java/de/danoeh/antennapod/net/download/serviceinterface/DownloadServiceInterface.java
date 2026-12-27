@@ -10,8 +10,7 @@ import java.util.Map;
 
 public abstract class DownloadServiceInterface {
     public static final String WORK_TAG = "episodeDownload";
-    public static final String WORK_TAG_EPISODE_URL = "episodeUrl:";
-    public static final String WORK_TAG_EPISODE_ID = "episodeId:";
+    public static final String WORK_TAG_MEDIA_ID = "mediaId:";
     public static final String WORK_DATA_PROGRESS = "progress";
     public static final String WORK_DATA_MEDIA_ID = "media_id";
     public static final String WORK_DATA_WAS_QUEUED = "was_queued";
@@ -44,18 +43,18 @@ public abstract class DownloadServiceInterface {
 
     public abstract void cancelAll(Context context);
 
-    public boolean isDownloadingEpisode(long mediaId) {
-        return currentDownloads.containsKey(mediaId)
-                && currentDownloads.get(mediaId).getState() != DownloadStatus.STATE_COMPLETED;
+    public boolean isDownloadingEpisode(FeedMedia media) {
+        return currentDownloads.containsKey(media.getId())
+                && currentDownloads.get(media.getId()).getState() != DownloadStatus.STATE_COMPLETED;
     }
 
-    public boolean isEpisodeQueued(long mediaId) {
-        return currentDownloads.containsKey(mediaId)
-                && currentDownloads.get(mediaId).getState() == DownloadStatus.STATE_QUEUED;
+    public boolean isEpisodeQueued(FeedMedia media) {
+        return currentDownloads.containsKey(media.getId())
+                && currentDownloads.get(media.getId()).getState() == DownloadStatus.STATE_QUEUED;
     }
 
-    public int getProgress(long mediaId) {
-        return isDownloadingEpisode(mediaId) ? currentDownloads.get(mediaId).getProgress() : -1;
+    public int getProgress(FeedMedia media) {
+        return isDownloadingEpisode(media) ? currentDownloads.get(media.getId()).getProgress() : -1;
     }
 
     public abstract int getNumberOfActiveDownloads(Context context);

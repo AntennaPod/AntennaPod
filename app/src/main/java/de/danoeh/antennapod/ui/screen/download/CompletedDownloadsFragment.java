@@ -39,7 +39,6 @@ import de.danoeh.antennapod.ui.episodeslist.FeedItemMenuHandler;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedItemFilter;
 import de.danoeh.antennapod.model.feed.SortOrder;
-import de.danoeh.antennapod.net.download.serviceinterface.DownloadServiceInterface;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.ui.common.EmptyViewHandler;
 import de.danoeh.antennapod.ui.episodeslist.EpisodeItemListRecyclerView;
@@ -208,7 +207,7 @@ public class CompletedDownloadsFragment extends Fragment
     public void onEventMainThread(EpisodeDownloadEvent event) {
         Set<Long> newRunningDownloads = new HashSet<>();
         for (Long mediaId : event.getMediaIds()) {
-            if (DownloadServiceInterface.get().isDownloadingEpisode(mediaId)) {
+            if (event.isDownloading(mediaId)) {
                 newRunningDownloads.add(mediaId);
             }
         }

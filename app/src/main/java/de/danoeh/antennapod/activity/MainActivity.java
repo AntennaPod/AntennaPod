@@ -239,9 +239,9 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
                     for (WorkInfo workInfo : workInfos) {
                         Long mediaId = null;
                         for (String tag : workInfo.getTags()) {
-                            if (tag.startsWith(DownloadServiceInterface.WORK_TAG_EPISODE_ID)) {
+                            if (tag.startsWith(DownloadServiceInterface.WORK_TAG_MEDIA_ID)) {
                                 mediaId = Long.parseLong(tag.substring(
-                                        DownloadServiceInterface.WORK_TAG_EPISODE_ID.length()));
+                                        DownloadServiceInterface.WORK_TAG_MEDIA_ID.length()));
                             }
                         }
                         if (mediaId == null) {

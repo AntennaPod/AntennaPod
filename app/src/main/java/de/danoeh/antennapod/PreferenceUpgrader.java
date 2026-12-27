@@ -4,12 +4,20 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.view.KeyEvent;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
+import androidx.work.WorkInfo;
+import androidx.work.WorkManager;
+
+import com.google.common.util.concurrent.ListenableFuture;
 
 import de.danoeh.antennapod.system.CrashReportWriter;
+import de.danoeh.antennapod.net.download.serviceinterface.DownloadServiceInterface;
 import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.List;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import de.danoeh.antennapod.storage.preferences.SleepTimerPreferences;
@@ -186,6 +194,27 @@ public class PreferenceUpgrader {
         }
         if (oldVersion < 3130000) {
             UserPreferences.setBottomNavigationEnabled(true);
+        }
+        if (oldVersion < 3140000) {
+            ListenableFuture<List<WorkInfo>> future = WorkManager.getInstance(context)
+                    .getWorkInfosByTag(DownloadServiceInterface.WORK_TAG);
+            future.addListener(() -> {
+                try {
+                    for (WorkInfo workInfo : future.get()) {
+                        boolean hasMediaIdTag = false;
+                        for (String tag : workInfo.getTags()) {
+                            if (tag.startsWith(DownloadServiceInterface.WORK_TAG_MEDIA_ID)) {
+                                hasMediaIdTag = true;
+                            }
+                        }
+                        if (!hasMediaIdTag) {
+                            WorkManager.getInstance(context).cancelWorkById(workInfo.getId());
+                        }
+                    }
+                } catch (ExecutionException | InterruptedException e) {
+                    e.printStackTrace();
+                }
+            }, ContextCompat.getMainExecutor(context));
         }
     }
 }

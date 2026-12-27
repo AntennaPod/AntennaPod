@@ -42,27 +42,31 @@ public class DownloadServiceInterfaceTest {
         media.setId(42);
         downloadService.setCurrentDownloads(Collections.singletonMap(media.getId(),
                 new DownloadStatus(DownloadStatus.STATE_RUNNING, 10)));
-        assertTrue(downloadService.isDownloadingEpisode(media.getId()));
+        assertTrue(downloadService.isDownloadingEpisode(media));
 
         media.updateFromOther(new FeedMedia(null, "https://example.com/episode.mp3?token=new", 0, null));
 
-        assertTrue(downloadService.isDownloadingEpisode(media.getId()));
-        assertEquals(10, downloadService.getProgress(media.getId()));
-        assertFalse(downloadService.isEpisodeQueued(media.getId()));
-        assertFalse(downloadService.isDownloadingEpisode(43));
+        assertTrue(downloadService.isDownloadingEpisode(media));
+        assertEquals(10, downloadService.getProgress(media));
+        assertFalse(downloadService.isEpisodeQueued(media));
+        FeedMedia otherMedia = new FeedMedia(null, "https://example.com/other.mp3", 0, null);
+        otherMedia.setId(43);
+        assertFalse(downloadService.isDownloadingEpisode(otherMedia));
     }
 
     @Test
     public void testQueuedAndCompletedStates() {
+        FeedMedia media = new FeedMedia(null, "https://example.com/episode.mp3", 0, null);
+        media.setId(42);
         downloadService.setCurrentDownloads(Collections.singletonMap(42L,
                 new DownloadStatus(DownloadStatus.STATE_QUEUED, 0)));
-        assertTrue(downloadService.isDownloadingEpisode(42));
-        assertTrue(downloadService.isEpisodeQueued(42));
+        assertTrue(downloadService.isDownloadingEpisode(media));
+        assertTrue(downloadService.isEpisodeQueued(media));
 
         downloadService.setCurrentDownloads(Collections.singletonMap(42L,
                 new DownloadStatus(DownloadStatus.STATE_COMPLETED, 100)));
-        assertFalse(downloadService.isDownloadingEpisode(42));
-        assertFalse(downloadService.isEpisodeQueued(42));
-        assertEquals(-1, downloadService.getProgress(42));
+        assertFalse(downloadService.isDownloadingEpisode(media));
+        assertFalse(downloadService.isEpisodeQueued(media));
+        assertEquals(-1, downloadService.getProgress(media));
     }
 }
