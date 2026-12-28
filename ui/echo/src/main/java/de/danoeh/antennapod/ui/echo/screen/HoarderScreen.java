@@ -32,8 +32,13 @@ public class HoarderScreen extends EchoScreen {
         } else if (percentagePlayed < 75) {
             viewBinding.largeLabel.setText(R.string.echo_hoarder_emoji_check);
             viewBinding.belowLabel.setText(R.string.echo_hoarder_subtitle_medium);
-            viewBinding.smallLabel.setText(context.getString(R.string.echo_hoarder_comment_medium,
-                    percentagePlayed, totalActivePodcasts, randomUnplayedActivePodcast));
+            if (TextUtils.isEmpty(randomUnplayedActivePodcast)) {
+                viewBinding.smallLabel.setText(context.getString(R.string.echo_hoarder_comment_medium_no_suggestion,
+                        percentagePlayed, totalActivePodcasts));
+            } else {
+                viewBinding.smallLabel.setText(context.getString(R.string.echo_hoarder_comment_medium,
+                        percentagePlayed, totalActivePodcasts, randomUnplayedActivePodcast));
+            }
         } else {
             viewBinding.largeLabel.setText(R.string.echo_hoarder_emoji_clean);
             viewBinding.belowLabel.setText(R.string.echo_hoarder_subtitle_clean);
