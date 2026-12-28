@@ -35,7 +35,7 @@ public abstract class MediaButtonStarter {
                 .setExtras(extras)
                 .build();
     }
-
+ 
     @SuppressWarnings("unchecked")
     private static Class<? extends MediaSessionService> getMedia3ServiceClass() {
         try {
