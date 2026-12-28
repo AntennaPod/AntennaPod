@@ -1038,7 +1038,6 @@
     <string name="echo_hoarder_subtitle_medium">Check. No hoarding here.</string>
     <string name="echo_hoarder_emoji_check" translatable="false">\u2705</string>
     <string name="echo_hoarder_comment_medium">You\'ve played episodes from %1$d%% of your %2$d active subscriptions this year. How about checking out \"%3$s\" again?</string>
-    <string name="echo_hoarder_comment_medium_no_suggestion">You\'ve played episodes from %1$d%% of your %2$d active subscriptions this year.</string>
     <string name="echo_hoarder_subtitle_clean">Clean!</string>
     <string name="echo_hoarder_emoji_clean" translatable="false">\u2728</string>
     <string name="echo_hoarder_comment_clean">You\'ve played episodes from %1$d%% of your %2$d active subscriptions this year. We bet you keep your desk clean, too!</string>
