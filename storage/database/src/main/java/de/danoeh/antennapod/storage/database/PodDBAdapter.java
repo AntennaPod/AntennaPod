@@ -1487,9 +1487,36 @@ public class PodDBAdapter {
             }
         }
 
-        sb.append(") ORDER BY " + KEY_PUBDATE + " DESC LIMIT 300");
+        sb.append(") ORDER BY ");
+        if (queryWords.length > 0) {
+            String orderedPattern = "%" + TextUtils.join("%", queryWords) + "%";
+            sb.append("CASE ")
+                    .append("WHEN ").append(KEY_TITLE).append(" LIKE '").append(orderedPattern).append("' THEN 1 ");
+            if (queryWords.length > 1) {
+                sb.append("WHEN ");
+                appendWordsClause(sb, KEY_TITLE, queryWords, "AND");
+                sb.append("THEN 2 ");
+            }
+            sb.append("WHEN ").append(KEY_DESCRIPTION).append(" LIKE '").append(orderedPattern).append("' THEN 3 ");
+            if (queryWords.length > 1) {
+                sb.append("WHEN ");
+                appendWordsClause(sb, KEY_TITLE, queryWords, "OR");
+                sb.append("THEN 4 ");
+            }
+            sb.append("ELSE 5 END ASC, ");
+        }
+        sb.append(KEY_PUBDATE).append(" DESC LIMIT 300");
 
         return db.rawQuery(sb.toString(), null);
+    }
+
+    private static void appendWordsClause(StringBuilder sb, String column, String[] queryWords, String operator) {
+        for (int i = 0; i < queryWords.length; i++) {
+            if (i > 0) {
+                sb.append(operator).append(" ");
+            }
+            sb.append(column).append(" LIKE '%").append(queryWords[i]).append("%' ");
+        }
     }
 
     /**
