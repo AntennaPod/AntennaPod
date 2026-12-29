@@ -235,7 +235,7 @@ public final class DBReader {
     }
 
     /**
-     * Loads episodes that are eligible for automatic download, newest first.
+     * Loads automatic download candidates newest first, followed by queued episodes in queue order if requested.
      * This should be preferred over loading all new episodes and filtering them in Java.
      *
      * @param globalAutoDownloadEnabled Whether automatic download is enabled in the global settings.

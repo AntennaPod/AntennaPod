@@ -374,6 +374,24 @@ public class DbReaderTest {
         }
 
         @Test
+        public void usesQueuePositionForNewEpisodesOnlyWhenQueueDownloadsAreEnabled() {
+            Feed feed = saveFeedlist(1, 2, true).get(0);
+            feed.setPreferences(new FeedPreferences(feed.getId(), FeedPreferences.AutoDownloadSetting.ENABLED,
+                    FeedPreferences.AutoDeleteAction.GLOBAL, VolumeAdaptionSetting.OFF,
+                    FeedPreferences.NewEpisodesAction.GLOBAL, null, null));
+            List<FeedItem> items = feed.getItems();
+            items.forEach(FeedItem::setNew);
+            PodDBAdapter adapter = PodDBAdapter.getInstance();
+            adapter.open();
+            adapter.setCompleteFeed(feed);
+            adapter.setQueue(List.of(items.get(1)));
+            adapter.close();
+
+            assertEquals(List.of(items.get(1), items.get(0)), DBReader.getAutoDownloadCandidates(false, false));
+            assertEquals(List.of(items.get(0), items.get(1)), DBReader.getAutoDownloadCandidates(false, true));
+        }
+
+        @Test
         public void testGetPlaybackHistoryLength() {
             final int totalItems = 100;
 
