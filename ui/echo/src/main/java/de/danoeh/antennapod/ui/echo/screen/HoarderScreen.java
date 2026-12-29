@@ -23,7 +23,8 @@ public class HoarderScreen extends EchoScreen {
     }
 
     private void display(int playedActivePodcasts, int totalActivePodcasts, String randomUnplayedActivePodcast) {
-        int percentagePlayed = (int) (100.0 * playedActivePodcasts / totalActivePodcasts);
+        int percentagePlayed = totalActivePodcasts == 0 ? 100
+                : (int) (100.0 * playedActivePodcasts / totalActivePodcasts);
         if (percentagePlayed < 25) {
             viewBinding.largeLabel.setText(R.string.echo_hoarder_emoji_cabinet);
             viewBinding.belowLabel.setText(R.string.echo_hoarder_subtitle_hoarder);
@@ -59,7 +60,8 @@ public class HoarderScreen extends EchoScreen {
         String randomUnplayedActivePodcast = "";
         ArrayList<String> unplayedActive = new ArrayList<>();
         for (StatisticsItem item : statisticsResult.feedTime) {
-            if (item.feed.getPreferences().getKeepUpdated()) {
+            if (item.feed.getPreferences().getKeepUpdated()
+                    && (item.timePlayed > 0 || item.hasRecentUnplayed)) {
                 totalActivePodcasts++;
                 if (item.timePlayed > 0) {
                     playedActivePodcasts++;
