@@ -313,10 +313,6 @@
         <item name="android:ellipsize">end</item>
     </style>
 
-    <style name="OutlinedButtonBetterContrast" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="backgroundTint">@color/button_bg_selector</item>
-    </style>
-
     <style name="FastScrollRecyclerView" parent="android:Widget">
         <item name="android:scrollbars">none</item>
         <item name="fastScrollEnabled">true</item>

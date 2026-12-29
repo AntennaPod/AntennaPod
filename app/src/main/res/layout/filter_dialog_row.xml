@@ -6,6 +6,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:weightSum="2"
+    style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+    app:innerCornerSize="?attr/shapeCornerSizeSmall"
     app:singleSelection="true">
 
     <Button
@@ -13,13 +15,23 @@
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
-        style="@style/OutlinedButtonBetterContrast" />
+        android:saveEnabled="false"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:textColor="@color/chip_content"
+        app:backgroundTint="@color/chip_background"
+        style="@style/Widget.Material3.Button.TonalButton" />
 
     <Button
         android:id="@+id/filterButton2"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
-        style="@style/OutlinedButtonBetterContrast" />
+        android:saveEnabled="false"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:textColor="@color/chip_content"
+        app:backgroundTint="@color/chip_background"
+        style="@style/Widget.Material3.Button.TonalButton" />
 
 </com.google.android.material.button.MaterialButtonToggleGroup>
