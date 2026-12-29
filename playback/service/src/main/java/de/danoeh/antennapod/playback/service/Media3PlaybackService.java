@@ -41,7 +41,6 @@ import de.danoeh.antennapod.event.playback.PlaybackServiceEvent;
 import de.danoeh.antennapod.event.playback.SleepTimerUpdatedEvent;
 import de.danoeh.antennapod.event.playback.SpeedChangedEvent;
 import de.danoeh.antennapod.model.feed.Chapter;
-import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedMedia;
 import de.danoeh.antennapod.model.feed.FeedPreferences;
@@ -82,7 +81,6 @@ import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
 import java.util.Calendar;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -588,10 +586,13 @@ public class Media3PlaybackService extends MediaLibraryService {
                 if (mediaLoaderDisposable != null) {
                     mediaLoaderDisposable.dispose();
                 }
+                String previousPlayedMediaId = playedMediaId;
                 mediaLoaderDisposable = Single.fromCallable(() -> {
                     long previousMediaId = PlaybackPreferences.getCurrentlyPlayingFeedMediaId();
                     if (previousMediaId != PlaybackPreferences.NO_MEDIA_PLAYING && previousMediaId != mediaId) {
-                        updateDatabaseAfterPlayback(DBReader.getFeedMedia(previousMediaId), -1, false, false, true);
+                        PlayableUtils.updateDatabaseAfterPlayback(this, DBReader.getFeedMedia(previousMediaId),
+                                /* startPosition */ -1, /* ended */ false, /* skipped */ false,
+                                /* wasPlayed */ String.valueOf(previousMediaId).equals(previousPlayedMediaId));
                     }
                     return DBReader.getFeedMedia(mediaId);
                 })
@@ -744,43 +745,6 @@ public class Media3PlaybackService extends MediaLibraryService {
         playedDurationCountedUntil = position;
     }
 
-    private void updateDatabaseAfterPlayback(FeedMedia media, int startPosition,
-                                             boolean ended, boolean skipped, boolean playingNext) {
-        if (media == null) {
-            return;
-        }
-
-        FeedItem item = media.getItem();
-        int smartMarkAsPlayedSecs = UserPreferences.getSmartMarkAsPlayedSecs();
-        boolean almostEnded = media.getDuration() > 0
-                && media.getPosition() >= media.getDuration() - smartMarkAsPlayedSecs * 1000;
-
-        SynchronizationQueue.getInstance().enqueueEpisodePlayed(media, startPosition, ended || almostEnded);
-        if (item != null) {
-            if (ended || almostEnded || (skipped && !UserPreferences.shouldSkipKeepEpisode())) {
-                DBWriter.markItemsPlayed(FeedItem.PLAYED, ended || almostEnded, Collections.singletonList(item));
-                DBWriter.removeQueueItem(this, ended, item);
-                // Reload, the feed preferences might have changed since the media was loaded
-                Feed feed = DBReader.getFeed(item.getFeedId(), false, 0, 0);
-                if (feed == null || feed.getPreferences() == null) {
-                    feed = item.getFeed();
-                }
-                FeedPreferences.AutoDeleteAction action = feed.getPreferences().getCurrentAutoDelete();
-                boolean autoDeleteEnabledGlobally = UserPreferences.isAutoDelete()
-                        && (!item.getFeed().isLocalFeed() || UserPreferences.isAutoDeleteLocal());
-                boolean shouldAutoDelete = action == FeedPreferences.AutoDeleteAction.ALWAYS
-                        || (action == FeedPreferences.AutoDeleteAction.GLOBAL && autoDeleteEnabledGlobally);
-                if (shouldAutoDelete && (!item.isTagged(FeedItem.TAG_FAVORITE)
-                        || !UserPreferences.shouldFavoriteKeepEpisode())) {
-                    DBWriter.deleteFeedMediaOfItem(this, media);
-                }
-            }
-        }
-        if (ended || ((skipped || playingNext) && String.valueOf(media.getId()).equals(playedMediaId))) {
-            DBWriter.addItemToPlaybackHistory(media);
-        }
-    }
-
     private void setNextPlaybackSpeed() {
         if (player == null) {
             return;
@@ -885,7 +849,9 @@ public class Media3PlaybackService extends MediaLibraryService {
             sleepTimer.episodeFinishedPlayback();
             if (!sleepTimer.shouldContinueToNextEpisode()) {
                 int startPosition = playbackStartPosition;
-                Completable.fromAction(() -> updateDatabaseAfterPlayback(media, startPosition, true, false, false))
+                Completable.fromAction(() -> PlayableUtils.updateDatabaseAfterPlayback(
+                                this, media, startPosition,
+                                /* ended */ true, /* skipped */ false, /* wasPlayed */ true))
                         .subscribeOn(Schedulers.io())
                         .subscribe(() -> { }, error -> Log.e(TAG, Log.getStackTraceString(error)));
                 player.stop();
@@ -920,10 +886,11 @@ public class Media3PlaybackService extends MediaLibraryService {
             return;
         }
         int startPosition = playbackStartPosition;
+        boolean wasPlayed = String.valueOf(media.getId()).equals(playedMediaId);
         queueLoaderDisposable = Maybe.fromCallable(() -> {
             FeedItem nextItem = DBReader.getNextInQueue(item);
             boolean hasNext = nextItem != null && nextItem.getMedia() != null;
-            updateDatabaseAfterPlayback(media, startPosition, ended, wasSkipped, hasNext);
+            PlayableUtils.updateDatabaseAfterPlayback(this, media, startPosition, ended, wasSkipped, wasPlayed);
             if (hasNext) {
                 return new Pair<>(nextItem.getMedia(),
                         MediaItemAdapter.fromPlayable(Media3PlaybackService.this, nextItem.getMedia(), false));
