@@ -1,7 +1,6 @@
 package de.danoeh.antennapod.playback.service;
 
 import android.content.Intent;
-import android.media.audiofx.LoudnessEnhancer;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -45,7 +44,6 @@ import de.danoeh.antennapod.model.feed.Chapter;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedMedia;
 import de.danoeh.antennapod.model.feed.FeedPreferences;
-import de.danoeh.antennapod.model.feed.VolumeAdaptionSetting;
 import de.danoeh.antennapod.net.common.NetworkUtils;
 import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationQueue;
 import de.danoeh.antennapod.playback.base.MediaItemAdapter;
@@ -59,6 +57,7 @@ import de.danoeh.antennapod.playback.service.internal.SkipUtils;
 import de.danoeh.antennapod.playback.service.internal.SleepTimer;
 import de.danoeh.antennapod.playback.service.internal.ClockSleepTimer;
 import de.danoeh.antennapod.playback.service.internal.EpisodeSleepTimer;
+import de.danoeh.antennapod.playback.service.internal.VolumeController;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
@@ -104,9 +103,7 @@ public class Media3PlaybackService extends MediaLibraryService {
     private int playbackStartPosition = -1;
     private int playedDurationCountedUntil = -1;
     private SleepTimer sleepTimer;
-    @Nullable
-    private LoudnessEnhancer loudnessEnhancer = null;
-    private float volumeAdaptionFactor = 1.0f;
+    private VolumeController volumeController;
 
     @UnstableApi
     @Override
@@ -124,17 +121,11 @@ public class Media3PlaybackService extends MediaLibraryService {
                 .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build());
         exoPlayer.addListener(new Player.Listener() {
             @Override
-            public void onAudioSessionIdChanged(int audioSessionId) {
-                initLoudnessEnhancer(audioSessionId);
-            }
-
-            @Override
             public void onSurfaceSizeChanged(int width, int height) {
                 exoPlayer.setTrackSelectionParameters(exoPlayer.getTrackSelectionParameters().buildUpon()
                         .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, width == 0 || height == 0).build());
             }
         });
-        initLoudnessEnhancer(exoPlayer.getAudioSessionId());
         Player maybeCastPlayer = CastPlayerWrapper.wrap(exoPlayer, this);
         player = new ForwardingPlayer(maybeCastPlayer) {
             @Override
@@ -268,6 +259,7 @@ public class Media3PlaybackService extends MediaLibraryService {
                 updateChapterArtwork();
             }
         };
+        volumeController = new VolumeController(exoPlayer, player);
         player.addListener(playerListener);
         mediaSession = new MediaLibraryService.MediaLibrarySession.Builder(this, player, sessionCallback)
                 .setSessionActivity(new MainActivityStarter(this).withOpenPlayer().getPendingIntent())
@@ -514,10 +506,7 @@ public class Media3PlaybackService extends MediaLibraryService {
             chapterArtworkDisposable = null;
         }
         saveCurrentPosition();
-        if (loudnessEnhancer != null) {
-            loudnessEnhancer.release();
-            loudnessEnhancer = null;
-        }
+        volumeController.release();
         if (player != null) {
             player.removeListener(playerListener);
             player.release();
@@ -674,9 +663,8 @@ public class Media3PlaybackService extends MediaLibraryService {
         PlaybackPreferences.setCurrentlyPlayingTemporarySkipSilence(enabled);
         exoPlayer.setSkipSilenceEnabled(enabled);
         if (currentPlayable.getItem() != null && currentPlayable.getItem().getFeed() != null) {
-            volumeAdaptionFactor = currentPlayable.getItem().getFeed()
-                    .getPreferences().getVolumeAdaptionSetting().getAdaptionFactor();
-            applyVolumeAdaption(1.0f);
+            volumeController.setAdaptionFactor(currentPlayable.getItem().getFeed()
+                    .getPreferences().getVolumeAdaptionSetting().getAdaptionFactor());
         }
         updatePlaybackPreferences();
         WidgetUpdater.WidgetState widgetState = new WidgetUpdater.WidgetState(currentPlayable,
@@ -934,21 +922,21 @@ public class Media3PlaybackService extends MediaLibraryService {
         if (event.isOver()) {
             Log.d(TAG, "Sleep timer expired, pausing playback");
             if (player != null) {
-                applyVolumeAdaption(1.0f);
+                volumeController.apply(1.0f);
                 player.pause();
             }
             sleepTimer = null;
             sessionCallback.refreshNotification(mediaSession);
         } else if (event.isCancelled()) {
-            applyVolumeAdaption(1.0f);
+            volumeController.apply(1.0f);
             sessionCallback.refreshNotification(mediaSession);
         } else if (!event.wasJustEnabled()) {
             long millisLeft = event.getMillisTimeLeft();
             if (millisLeft < SleepTimer.NOTIFICATION_THRESHOLD && millisLeft > 0) {
                 float volume = (float) millisLeft / SleepTimer.NOTIFICATION_THRESHOLD;
-                applyVolumeAdaption(Math.max(0.1f, volume));
+                volumeController.apply(Math.max(0.1f, volume));
             } else {
-                applyVolumeAdaption(1.0f);
+                volumeController.apply(1.0f);
             }
         }
     }
@@ -976,7 +964,7 @@ public class Media3PlaybackService extends MediaLibraryService {
             EventBus.getDefault().postSticky(SleepTimerUpdatedEvent.cancelled());
         }
         if (player != null) {
-            applyVolumeAdaption(1.0f);
+            volumeController.apply(1.0f);
         }
     }
 
@@ -995,8 +983,7 @@ public class Media3PlaybackService extends MediaLibraryService {
                 && currentPlayable.getItem().getFeed().getId() == event.getFeedId()) {
             currentPlayable.getItem().getFeed().getPreferences()
                     .setVolumeAdaptionSetting(event.getVolumeAdaptionSetting());
-            volumeAdaptionFactor = event.getVolumeAdaptionSetting().getAdaptionFactor();
-            applyVolumeAdaption(1.0f);
+            volumeController.setAdaptionFactor(event.getVolumeAdaptionSetting().getAdaptionFactor());
         }
     }
 
@@ -1064,50 +1051,5 @@ public class Media3PlaybackService extends MediaLibraryService {
         currentPlayable = null;
         PlaybackPreferences.writeNoMediaPlaying();
         EventBus.getDefault().post(new PlayerStatusEvent());
-    }
-
-    private void initLoudnessEnhancer(int audioSessionId) {
-        if (!VolumeAdaptionSetting.isBoostSupported()) {
-            return;
-        }
-        LoudnessEnhancer oldEnhancer = this.loudnessEnhancer;
-        try {
-            LoudnessEnhancer newEnhancer = new LoudnessEnhancer(audioSessionId);
-            if (oldEnhancer != null) {
-                newEnhancer.setEnabled(oldEnhancer.getEnabled());
-                if (oldEnhancer.getEnabled()) {
-                    newEnhancer.setTargetGain((int) oldEnhancer.getTargetGain());
-                }
-                oldEnhancer.release();
-            }
-            this.loudnessEnhancer = newEnhancer;
-        } catch (Exception e) {
-            Log.d(TAG, e.toString());
-            this.loudnessEnhancer = null;
-        }
-    }
-
-    private void applyVolumeAdaption(float baseVolume) {
-        float v = baseVolume * volumeAdaptionFactor;
-        if (v > 1) {
-            player.setVolume(1.0f);
-            try {
-                if (loudnessEnhancer != null) {
-                    loudnessEnhancer.setEnabled(true);
-                    loudnessEnhancer.setTargetGain((int) (1000 * (v - 1)));
-                }
-            } catch (Exception e) {
-                Log.d(TAG, e.toString());
-            }
-        } else {
-            player.setVolume(v);
-            try {
-                if (loudnessEnhancer != null) {
-                    loudnessEnhancer.setEnabled(false);
-                }
-            } catch (Exception e) {
-                Log.d(TAG, e.toString());
-            }
-        }
     }
 }
