@@ -20,8 +20,7 @@
         android:paddingEnd="12dp"
         android:textColor="@color/chip_content"
         app:backgroundTint="@color/chip_background"
-        app:strokeWidth="0dp"
-        style="@style/OutlinedButtonBetterContrast" />
+        style="@style/Widget.Material3.Button.TonalButton" />
 
     <Button
         android:id="@+id/filterButton2"
@@ -33,7 +32,6 @@
         android:paddingEnd="12dp"
         android:textColor="@color/chip_content"
         app:backgroundTint="@color/chip_background"
-        app:strokeWidth="0dp"
-        style="@style/OutlinedButtonBetterContrast" />
+        style="@style/Widget.Material3.Button.TonalButton" />
 
 </com.google.android.material.button.MaterialButtonToggleGroup>

@@ -10,7 +10,7 @@
     android:paddingStart="12dp"
     android:paddingEnd="12dp"
     android:drawablePadding="8dp"
-    android:drawableTint="?attr/colorOnPrimary"
+    app:drawableTint="?attr/colorOnPrimary"
     app:layout_gravity="fill_horizontal|center_vertical"
     app:layout_columnWeight="1"
     style="@style/Widget.Material3.Button" />
