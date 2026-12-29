@@ -126,6 +126,22 @@ public class FeedFilterTest {
     }
 
     @Test
+    public void testIncludeFilterWithMinimalDuration() {
+        FeedFilter filter = new FeedFilter("News", "", 60);
+        FeedItem item = new FeedItem();
+        FeedMedia media = FeedMediaMother.anyFeedMedia();
+        item.setMedia(media);
+        item.setTitle("Daily News");
+
+        media.setDuration(60_000);
+        assertTrue(filter.shouldAutoDownload(item));
+        item.setTitle("Sports");
+        assertFalse(filter.shouldAutoDownload(item));
+        media.setDuration(0);
+        assertFalse(filter.shouldAutoDownload(item));
+    }
+
+    @Test
     public void testMinimalDurationFilter() {
         FeedItem download = new FeedItem();
         download.setTitle("Hello friend!");
