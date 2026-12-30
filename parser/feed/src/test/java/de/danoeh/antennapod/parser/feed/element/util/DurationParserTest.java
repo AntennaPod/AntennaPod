@@ -41,4 +41,10 @@ public class DurationParserTest {
         long duration = DurationParser.inMillis("00:00:00.123");
         assertEquals(123, duration);
     }
+
+    @Test
+    public void testFractionalSecondsAreNotRoundedDown() {
+        assertEquals(1290, DurationParser.inMillis("00:00:01.29"));
+        assertEquals(2675, DurationParser.inMillis("2.675"));
+    }
 }
