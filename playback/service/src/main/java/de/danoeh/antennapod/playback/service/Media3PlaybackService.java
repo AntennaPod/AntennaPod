@@ -11,7 +11,6 @@ import androidx.annotation.OptIn;
 import androidx.core.util.Pair;
 import androidx.media3.common.C;
 import androidx.media3.common.DeviceInfo;
-import androidx.media3.common.ForwardingPlayer;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
@@ -39,7 +38,6 @@ import de.danoeh.antennapod.event.playback.BufferUpdateEvent;
 import de.danoeh.antennapod.event.playback.PlaybackPositionEvent;
 import de.danoeh.antennapod.event.playback.PlaybackServiceEvent;
 import de.danoeh.antennapod.event.playback.SleepTimerUpdatedEvent;
-import de.danoeh.antennapod.event.playback.SpeedChangedEvent;
 import de.danoeh.antennapod.model.feed.Chapter;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedMedia;
@@ -50,6 +48,7 @@ import de.danoeh.antennapod.playback.base.MediaItemAdapter;
 import de.danoeh.antennapod.playback.base.PlayerStatus;
 import de.danoeh.antennapod.playback.base.RewindAfterPauseUtils;
 import de.danoeh.antennapod.playback.cast.CastPlayerWrapper;
+import de.danoeh.antennapod.playback.service.internal.AntennaPodForwardingPlayer;
 import de.danoeh.antennapod.playback.service.internal.ExoPlayerUtils;
 import de.danoeh.antennapod.playback.service.internal.MediaLibrarySessionCallback;
 import de.danoeh.antennapod.playback.service.internal.PlayableUtils;
@@ -84,11 +83,12 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+@OptIn(markerClass = UnstableApi.class)
 public class Media3PlaybackService extends MediaLibraryService {
     private static final String TAG = "M3PlaybackService";
     private static final long POSITION_SAVE_INTERVAL_MS = 5000;
     private ExoPlayer exoPlayer;
-    private Player player;
+    private AntennaPodForwardingPlayer player;
     private MediaLibrarySession mediaSession;
     private FeedMedia currentPlayable;
     private String pendingStreamMediaId;
@@ -105,7 +105,6 @@ public class Media3PlaybackService extends MediaLibraryService {
     private SleepTimer sleepTimer;
     private VolumeController volumeController;
 
-    @UnstableApi
     @Override
     public void onCreate() {
         super.onCreate();
@@ -127,30 +126,7 @@ public class Media3PlaybackService extends MediaLibraryService {
             }
         });
         Player maybeCastPlayer = CastPlayerWrapper.wrap(exoPlayer, this);
-        player = new ForwardingPlayer(maybeCastPlayer) {
-            @Override
-            @NonNull
-            public Player.Commands getAvailableCommands() {
-                return super.getAvailableCommands()
-                        .buildUpon()
-                        .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
-                        .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
-                        .add(Player.COMMAND_SEEK_TO_NEXT)
-                        .remove(Player.COMMAND_SET_REPEAT_MODE)
-                        .remove(Player.COMMAND_SET_SHUFFLE_MODE)
-                        .build();
-            }
-
-            @Override
-            public void setRepeatMode(int repeatMode) {
-                // Ignored, some car stereos set this via Bluetooth, which would make episodes loop forever
-            }
-
-            @Override
-            public void setShuffleModeEnabled(boolean shuffleModeEnabled) {
-                // Ignored, some car stereos set this via Bluetooth
-            }
-
+        player = new AntennaPodForwardingPlayer(maybeCastPlayer) {
             @Override
             public void play() {
                 if (handleStreamingConfirmation()) {
@@ -169,18 +145,6 @@ public class Media3PlaybackService extends MediaLibraryService {
                     }
                 }
                 super.play();
-            }
-
-            @Override
-            public void setPlaybackSpeed(float speed) {
-                super.setPlaybackSpeed(speed);
-                PlaybackPreferences.setCurrentlyPlayingTemporaryPlaybackSpeed(speed);
-                EventBus.getDefault().post(new SpeedChangedEvent(speed));
-            }
-
-            @Override
-            public void seekBack() {
-                seekTo(Math.max(0, getCurrentPosition() - UserPreferences.getRewindSecs() * 1000L));
             }
 
             @Override
@@ -254,8 +218,6 @@ public class Media3PlaybackService extends MediaLibraryService {
             @Override
             public void seekTo(long positionMs) {
                 super.seekTo(positionMs);
-                EventBus.getDefault().post(
-                        new PlaybackPositionEvent((int) positionMs, (int) player.getDuration()));
                 updateChapterArtwork();
             }
         };
@@ -270,7 +232,6 @@ public class Media3PlaybackService extends MediaLibraryService {
         }
     }
 
-    @UnstableApi
     private boolean isRequestOfOtherApp() {
         MediaSession.ControllerInfo controller = mediaSession.getControllerForCurrentRequest();
         // Skip buttons of the app itself (player screen, notification, widget) are not remapped
@@ -309,13 +270,12 @@ public class Media3PlaybackService extends MediaLibraryService {
     MediaLibrarySessionCallback sessionCallback = new MediaLibrarySessionCallback(this) {
         @Override
         @NonNull
-        @UnstableApi
         public ListenableFuture<SessionResult> onCustomCommand(@NonNull MediaSession session,
                 @NonNull MediaSession.ControllerInfo controller,
                 @NonNull SessionCommand customCommand,
                 @NonNull Bundle args) {
             if (customCommand.customAction.equals(SESSION_COMMAND_PLAYBACK_SPEED.customAction)) {
-                setNextPlaybackSpeed();
+                player.setNextPlaybackSpeed();
                 return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
             } else if (customCommand.customAction.equals(SESSION_COMMAND_NEXT_CHAPTER.customAction)) {
                 seekToNextChapter();
@@ -339,7 +299,6 @@ public class Media3PlaybackService extends MediaLibraryService {
         }
     };
 
-    @UnstableApi
     private final Player.Listener playerListener = new Player.Listener() {
         private boolean wasTemporarilySuspended = false;
 
@@ -483,7 +442,6 @@ public class Media3PlaybackService extends MediaLibraryService {
         return mediaSession;
     }
 
-    @UnstableApi
     @Override
     public void onDestroy() {
         PlaybackServiceInterface.isPlaying = false;
@@ -561,7 +519,6 @@ public class Media3PlaybackService extends MediaLibraryService {
         }
     }
 
-    @OptIn(markerClass = UnstableApi.class)
     private void ensureCurrentMediaLoaded() {
         if (player == null || player.getCurrentMediaItem() == null) {
             return;
@@ -639,7 +596,6 @@ public class Media3PlaybackService extends MediaLibraryService {
                 }, error -> Log.e(TAG, "Failed to update chapter artwork", error));
     }
 
-    @OptIn(markerClass = UnstableApi.class)
     private boolean confirmStreamingIfNeeded(FeedMedia media) {
         if (needsStreaming(media) && !NetworkUtils.isStreamingAllowed()
                 && !allowStreamingThisTime && !isCasting()) {
@@ -650,7 +606,6 @@ public class Media3PlaybackService extends MediaLibraryService {
         return false;
     }
 
-    @OptIn(markerClass = UnstableApi.class)
     private void switchToPlayable(FeedMedia media) {
         currentPlayable = media;
         playbackStartPosition = Math.max(currentPlayable.getPosition(), 0);
@@ -734,51 +689,13 @@ public class Media3PlaybackService extends MediaLibraryService {
         playedDurationCountedUntil = position;
     }
 
-    private void setNextPlaybackSpeed() {
-        if (player == null) {
-            return;
-        }
-        List<Float> selectedSpeeds = UserPreferences.getPlaybackSpeedArray();
-        if (selectedSpeeds.size() <= 1) {
-            return;
-        }
-
-        float currentSpeed = player.getPlaybackParameters().speed;
-        int speedPosition = selectedSpeeds.indexOf(currentSpeed);
-        float newSpeed;
-
-        if (speedPosition == selectedSpeeds.size() - 1 || speedPosition == -1) {
-            newSpeed = selectedSpeeds.get(0);
-        } else {
-            newSpeed = selectedSpeeds.get(speedPosition + 1);
-        }
-
-        player.setPlaybackSpeed(newSpeed);
-    }
-
-    @UnstableApi
     private void seekToNextChapter() {
         if (currentPlayable == null || player == null) {
             return;
         }
-        List<Chapter> chapters = currentPlayable.getChapters();
-        if (chapters == null) {
-            if (currentPlayable.getItem() != null) {
-                startNextInQueue(currentPlayable, true, false);
-            }
-            return;
+        if (!player.seekToNextChapter(currentPlayable.getChapters())) {
+            startNextInQueue(currentPlayable, true, false);
         }
-
-        int nextChapter = Chapter.getAfterPosition(chapters, (int) player.getCurrentPosition()) + 1;
-
-        if (chapters.size() < nextChapter + 1) {
-            if (currentPlayable.getItem() != null) {
-                startNextInQueue(currentPlayable, true, false);
-            }
-            return;
-        }
-
-        player.seekTo(chapters.get(nextChapter).getStart());
     }
 
     private boolean shouldBlockForStreamingConfirmation() {
@@ -810,7 +727,6 @@ public class Media3PlaybackService extends MediaLibraryService {
         return false;
     }
 
-    @UnstableApi
     private void showStreamingConfirmation(FeedMedia media) {
         pendingStreamMediaId = String.valueOf(media.getId());
         currentPlayable = null;
@@ -830,7 +746,6 @@ public class Media3PlaybackService extends MediaLibraryService {
         return !media.localFileAvailable() && !URLUtil.isContentUrl(media.getStreamUrl());
     }
 
-    @UnstableApi
     private void handlePlaybackEnded() {
         FeedMedia media = currentPlayable;
         currentPlayable = null; // To avoid position updater saving position after we already reset it
@@ -862,7 +777,6 @@ public class Media3PlaybackService extends MediaLibraryService {
     /**
      * Loads the next item, and starts it if continuous playback is enabled.
      */
-    @UnstableApi
     private void startNextInQueue(FeedMedia media, boolean wasSkipped, boolean ended) {
         if (queueLoaderDisposable != null) {
             queueLoaderDisposable.dispose();
@@ -916,7 +830,6 @@ public class Media3PlaybackService extends MediaLibraryService {
                         });
     }
 
-    @UnstableApi
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onSleepTimerUpdated(SleepTimerUpdatedEvent event) {
         if (event.isOver()) {
@@ -941,7 +854,6 @@ public class Media3PlaybackService extends MediaLibraryService {
         }
     }
 
-    @UnstableApi
     private void startSleepTimer(long timeOrEpisodes) {
         if (sleepTimer != null) {
             sleepTimer.stop();
@@ -1000,7 +912,6 @@ public class Media3PlaybackService extends MediaLibraryService {
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     @SuppressWarnings("unused")
-    @OptIn(markerClass = UnstableApi.class)
     public void speedPresetChanged(SpeedPresetChangedEvent event) {
         if (currentPlayable == null || currentPlayable.getItem() == null
                 || currentPlayable.getItem().getFeedId() != event.getFeedId()) {
