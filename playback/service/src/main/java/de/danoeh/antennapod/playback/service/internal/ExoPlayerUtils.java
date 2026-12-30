@@ -69,6 +69,14 @@ public class ExoPlayerUtils {
                 .build();
     }
 
+    public static AudioAttributes buildAudioAttributes(boolean pauseForFocusLoss) {
+        return new AudioAttributes.Builder()
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(pauseForFocusLoss
+                        ? C.AUDIO_CONTENT_TYPE_SPEECH : C.AUDIO_CONTENT_TYPE_MUSIC)
+                .build();
+    }
+
     public static void releaseCache() {
         if (simpleCache != null) {
             simpleCache.release();
