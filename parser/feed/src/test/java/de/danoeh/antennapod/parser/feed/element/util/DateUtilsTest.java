@@ -9,6 +9,7 @@ import java.util.GregorianCalendar;
 import java.util.TimeZone;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 /**
  * Unit test for {@link DateUtils}.
@@ -182,6 +183,13 @@ public class DateUtilsTest {
         Date expected = new Date(exp1.getTimeInMillis());
         Date actual = DateUtils.parse("Mon, 8 Sept 2014 00:00:00 GMT"); // should be Sep
         assertEquals(expected, actual);
+    }
+
+    @Test
+    public void testParseDateThatDoesNotExist() {
+        assertNull(DateUtils.parse("Mon, 30 Feb 2021 10:00:00 +0000"));
+        assertNull(DateUtils.parse("Fri, 01 Jan 2021 25:00:00 +0000"));
+        assertNull(DateUtils.parse("Fri, 01 Jan 2021 10:00:00 +0000 garbage"));
     }
 
     @Test

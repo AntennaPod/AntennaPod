@@ -3,7 +3,6 @@ package de.danoeh.antennapod.parser.feed.util;
 import androidx.annotation.Nullable;
 import org.apache.commons.lang3.StringUtils;
 
-import java.text.ParseException;
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -20,6 +19,7 @@ public abstract class DateUtils {
         protected SimpleDateFormat initialValue() {
             SimpleDateFormat dateFormat = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss Z", Locale.US);
             dateFormat.setTimeZone(TIME_ZONE_GMT);
+            dateFormat.setLenient(false);
             return dateFormat;
         }
     };
@@ -28,11 +28,12 @@ public abstract class DateUtils {
         if (input == null) {
             throw new IllegalArgumentException("Date must not be null");
         }
-        try {
-            return RFC822_DATE_FORMAT.get().parse(input);
-        } catch (ParseException ignored) {
-            // Feed not following the specification? Now start all our expensive workarounds.
+        ParsePosition rfc822Pos = new ParsePosition(0);
+        Date rfc822Result = RFC822_DATE_FORMAT.get().parse(input, rfc822Pos);
+        if (rfc822Result != null && rfc822Pos.getIndex() == input.length()) {
+            return rfc822Result;
         }
+        // Feed not following the specification? Now start all our expensive workarounds.
         String date = input.trim().replace('/', '-').replaceAll("( ){2,}+", " ");
 
         // remove colon from timezone to avoid differences between Android and Java SimpleDateFormat
