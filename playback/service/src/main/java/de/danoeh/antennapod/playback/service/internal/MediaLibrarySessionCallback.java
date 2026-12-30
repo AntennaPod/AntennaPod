@@ -148,6 +148,16 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
         session.setMediaButtonPreferences(buildCustomLayout());
     }
 
+    public void notifyLibraryChanged(MediaLibraryService.MediaLibrarySession session, List<Feed> feeds) {
+        for (String mediaId : BROWSABLE_MEDIA_IDS) {
+            session.notifyChildrenChanged(mediaId, Integer.MAX_VALUE, null);
+        }
+        for (Feed feed : feeds) {
+            session.notifyChildrenChanged(MediaItemAdapter.MEDIA_ID_FEED_PREFIX + feed.getId(),
+                    Integer.MAX_VALUE, null);
+        }
+    }
+
     @UnstableApi
     private ImmutableList<CommandButton> buildCustomLayout() {
         ImmutableList.Builder<CommandButton> buttons = ImmutableList.builder();
