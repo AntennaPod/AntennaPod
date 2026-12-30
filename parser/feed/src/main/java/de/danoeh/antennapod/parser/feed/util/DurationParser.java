@@ -30,7 +30,6 @@ public class DurationParser {
         if (dotIndex < 0) {
             return SECONDS.toMillis(Long.parseLong(seconds));
         }
-        // Parse the fraction as text, float 1.29 is slightly less than 1.29 and loses 1ms
         String wholePart = seconds.substring(0, dotIndex);
         String fractionPart = seconds.substring(dotIndex + 1);
         boolean negative = wholePart.startsWith("-");
