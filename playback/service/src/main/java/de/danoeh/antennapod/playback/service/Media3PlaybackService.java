@@ -9,7 +9,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.core.util.Pair;
-import androidx.media3.common.C;
 import androidx.media3.common.DeviceInfo;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
@@ -79,7 +78,6 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
-import java.util.Calendar;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -116,15 +114,6 @@ public class Media3PlaybackService extends MediaLibraryService {
         setMediaNotificationProvider(notificationProvider);
 
         exoPlayer = ExoPlayerUtils.buildPlayer(this);
-        exoPlayer.setTrackSelectionParameters(exoPlayer.getTrackSelectionParameters().buildUpon()
-                .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build());
-        exoPlayer.addListener(new Player.Listener() {
-            @Override
-            public void onSurfaceSizeChanged(int width, int height) {
-                exoPlayer.setTrackSelectionParameters(exoPlayer.getTrackSelectionParameters().buildUpon()
-                        .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, width == 0 || height == 0).build());
-            }
-        });
         Player maybeCastPlayer = CastPlayerWrapper.wrap(exoPlayer, this);
         player = new AntennaPodForwardingPlayer(maybeCastPlayer) {
             @Override
@@ -388,14 +377,9 @@ public class Media3PlaybackService extends MediaLibraryService {
             updatePlaybackPreferences();
 
             // Auto-enable sleep timer when playback starts
-            if (PlaybackServiceInterface.isPlaying && sleepTimer == null && SleepTimerPreferences.autoEnable()) {
-                int currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-                if (SleepTimerPreferences.isInTimeRange(
-                        SleepTimerPreferences.autoEnableFrom(),
-                        SleepTimerPreferences.autoEnableTo(),
-                        currentHour)) {
-                    startSleepTimer(SleepTimerPreferences.timerMillisOrEpisodes());
-                }
+            if (PlaybackServiceInterface.isPlaying && sleepTimer == null
+                    && SleepTimerPreferences.shouldAutoEnableNow()) {
+                startSleepTimer(SleepTimerPreferences.timerMillisOrEpisodes());
             }
         }
 
