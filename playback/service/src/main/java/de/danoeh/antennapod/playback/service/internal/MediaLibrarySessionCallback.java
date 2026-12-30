@@ -68,7 +68,7 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
             = new SessionCommand("playback_speed", Bundle.EMPTY);
     protected static final SessionCommand SESSION_COMMAND_NEXT_CHAPTER
             = new SessionCommand("next_chapter", Bundle.EMPTY);
-    protected static final SessionCommand SESSION_COMMAND_SKIP_EPISODE
+    public static final SessionCommand SESSION_COMMAND_SKIP_EPISODE
             = new SessionCommand("skip_episode", Bundle.EMPTY);
     public static final SessionCommand SESSION_COMMAND_SKIP_SILENCE
             = new SessionCommand("skip_silence", Bundle.EMPTY);
