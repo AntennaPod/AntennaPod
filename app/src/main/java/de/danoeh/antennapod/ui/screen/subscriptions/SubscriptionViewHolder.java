@@ -25,6 +25,7 @@ public class SubscriptionViewHolder extends RecyclerView.ViewHolder {
     public final ImageView selectIcon;
     public final CardView card;
     public final View errorIcon;
+    public final View expandIcon;
     public final WeakReference<Activity> mainActivityRef;
 
     public SubscriptionViewHolder(@NonNull View itemView, Activity mainActivity) {
@@ -37,6 +38,7 @@ public class SubscriptionViewHolder extends RecyclerView.ViewHolder {
         selectIcon = itemView.findViewById(R.id.selectedIcon);
         card = itemView.findViewById(R.id.outerContainer);
         errorIcon = itemView.findViewById(R.id.errorIcon);
+        expandIcon = itemView.findViewById(R.id.expandIcon);
         this.mainActivityRef = new WeakReference<>(mainActivity);
     }
 
