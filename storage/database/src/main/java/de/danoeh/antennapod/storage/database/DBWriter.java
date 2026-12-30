@@ -6,7 +6,6 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.util.Log;
 
-import android.view.KeyEvent;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.documentfile.provider.DocumentFile;
@@ -19,7 +18,6 @@ import de.danoeh.antennapod.net.download.serviceinterface.AutoDownloadManager;
 import de.danoeh.antennapod.net.download.serviceinterface.DownloadServiceInterface;
 import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
 import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationQueue;
-import de.danoeh.antennapod.ui.appstartintent.MediaButtonStarter;
 import org.greenrobot.eventbus.EventBus;
 
 import java.io.File;
@@ -37,7 +35,9 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
 import de.danoeh.antennapod.event.FeedItemEvent;
+import de.danoeh.antennapod.event.FeedItemsRemovedEvent;
 import de.danoeh.antennapod.event.FeedListUpdateEvent;
+import de.danoeh.antennapod.event.PlayerStatusEvent;
 import de.danoeh.antennapod.event.playback.PlaybackHistoryEvent;
 import de.danoeh.antennapod.event.QueueEvent;
 import de.danoeh.antennapod.event.FeedEvent;
@@ -150,11 +150,6 @@ public class DBWriter {
             adapter.close();
         }
 
-        if (media.getId() == PlaybackPreferences.getCurrentlyPlayingFeedMediaId()) {
-            PlaybackPreferences.writeNoMediaPlaying();
-            context.sendBroadcast(MediaButtonStarter.createIntent(context, KeyEvent.KEYCODE_MEDIA_STOP));
-        }
-
         if (localDelete) {
             // Do full update of this feed to get rid of the item
             FeedUpdateManager.getInstance().runOnce(context, media.getItem().getFeed());
@@ -212,7 +207,7 @@ public class DBWriter {
     private static void deleteFeedItemsSynchronous(@NonNull Context context, @NonNull List<FeedItem> items) {
         List<FeedItem> queue = DBReader.getQueue();
         List<FeedItem> removedFromQueue = new ArrayList<>();
-        List<FeedItem> deleted = new ArrayList<>();
+        List<FeedItem> deletedDownloads = new ArrayList<>();
         for (FeedItem item : items) {
             if (queue.remove(item)) {
                 removedFromQueue.add(item);
@@ -221,7 +216,7 @@ public class DBWriter {
                 if (item.getMedia().getId() == PlaybackPreferences.getCurrentlyPlayingFeedMediaId()) {
                     // Applies to both downloaded and streamed media
                     PlaybackPreferences.writeNoMediaPlaying();
-                    context.sendBroadcast(MediaButtonStarter.createIntent(context, KeyEvent.KEYCODE_MEDIA_STOP));
+                    EventBus.getDefault().post(new PlayerStatusEvent());
                 }
                 if (!item.getFeed().isLocalFeed()) {
                     if (DownloadServiceInterface.get().isDownloadingEpisode(item.getMedia().getDownloadUrl())) {
@@ -229,7 +224,7 @@ public class DBWriter {
                     }
                     if (item.getMedia().isDownloaded()) {
                         deleteFeedMediaSynchronous(context, item.getMedia());
-                        deleted.add(item);
+                        deletedDownloads.add(item);
                     }
                 }
             }
@@ -246,7 +241,8 @@ public class DBWriter {
         for (FeedItem item : removedFromQueue) {
             EventBus.getDefault().post(QueueEvent.irreversibleRemoved(item));
         }
-        EventBus.getDefault().post(new FeedItemEvent(deleted, false));
+        EventBus.getDefault().post(new FeedItemEvent(deletedDownloads, false));
+        EventBus.getDefault().post(new FeedItemsRemovedEvent(items));
 
         // we assume we also removed download log entries for the feed or its media files.
         // especially important if download or refresh failed, as the user should not be able

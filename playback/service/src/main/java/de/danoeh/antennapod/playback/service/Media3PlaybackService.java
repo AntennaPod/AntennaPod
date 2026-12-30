@@ -29,6 +29,7 @@ import com.google.common.util.concurrent.ListenableFuture;
 
 import de.danoeh.antennapod.event.MessageEvent;
 import de.danoeh.antennapod.event.FeedItemEvent;
+import de.danoeh.antennapod.event.FeedItemsRemovedEvent;
 import de.danoeh.antennapod.event.PlayerErrorEvent;
 import de.danoeh.antennapod.event.StreamingConfirmationEvent;
 import de.danoeh.antennapod.event.settings.SkipIntroEndingChangedEvent;
@@ -1062,18 +1063,40 @@ public class Media3PlaybackService extends MediaLibraryService {
     @Subscribe(threadMode = ThreadMode.MAIN)
     @SuppressWarnings("unused")
     public void feedItemsUpdated(FeedItemEvent event) {
-        if (currentPlayable == null || !currentPlayable.localFileAvailable()) {
+        if (queueLoaderDisposable != null && !queueLoaderDisposable.isDisposed()) {
+            return;
+        }
+        MediaItem mediaItem = player.getCurrentMediaItem();
+        if (currentPlayable == null || mediaItem == null || mediaItem.localConfiguration == null
+                || URLUtil.isNetworkUrl(mediaItem.localConfiguration.uri.toString())) {
             return;
         }
         int index = FeedItemEvent.indexOfItemWithId(event.items, currentPlayable.getItemId());
         if (index >= 0 && event.items.get(index).getMedia() != null
                 && !event.items.get(index).getMedia().localFileAvailable()) {
-            player.stop();
-            player.clearMediaItems();
-            currentPlayable = null;
-            PlaybackPreferences.writeNoMediaPlaying();
-            EventBus.getDefault().post(new PlayerStatusEvent());
+            unloadCurrentPlayable();
         }
+    }
+
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    @SuppressWarnings("unused")
+    public void feedItemsRemoved(FeedItemsRemovedEvent event) {
+        if (currentPlayable != null
+                && FeedItemEvent.indexOfItemWithId(event.items, currentPlayable.getItemId()) >= 0) {
+            unloadCurrentPlayable();
+        }
+    }
+
+    private void unloadCurrentPlayable() {
+        MediaItem mediaItem = player.getCurrentMediaItem();
+        if (mediaItem != null && !String.valueOf(currentPlayable.getId()).equals(mediaItem.mediaId)) {
+            return;
+        }
+        player.stop();
+        player.clearMediaItems();
+        currentPlayable = null;
+        PlaybackPreferences.writeNoMediaPlaying();
+        EventBus.getDefault().post(new PlayerStatusEvent());
     }
 
     private void initLoudnessEnhancer(int audioSessionId) {
