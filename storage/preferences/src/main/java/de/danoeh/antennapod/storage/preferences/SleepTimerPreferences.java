@@ -6,6 +6,7 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 
+import java.util.Calendar;
 import java.util.concurrent.TimeUnit;
 
 public class SleepTimerPreferences {
@@ -115,6 +116,11 @@ public class SleepTimerPreferences {
         } else {
             return to - from;
         }
+    }
+
+    public static boolean shouldAutoEnableNow() {
+        return autoEnable() && isInTimeRange(autoEnableFrom(), autoEnableTo(),
+                Calendar.getInstance().get(Calendar.HOUR_OF_DAY));
     }
 
     public static boolean isInTimeRange(int from, int to, int current) {
