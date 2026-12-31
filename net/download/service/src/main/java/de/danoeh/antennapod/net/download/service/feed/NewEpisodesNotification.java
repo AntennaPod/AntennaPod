@@ -38,7 +38,7 @@ public class NewEpisodesNotification {
     public void loadCountersBeforeRefresh() {
         PodDBAdapter adapter = PodDBAdapter.getInstance();
         adapter.open();
-        countersBefore = adapter.getFeedCounters(FeedCounter.SHOW_NEW);
+        countersBefore = adapter.getFeedCounters(FeedCounter.SHOW_UNPLAYED);
         adapter.close();
     }
 
@@ -48,13 +48,14 @@ public class NewEpisodesNotification {
             return;
         }
 
-        int newEpisodesBefore = countersBefore.containsKey(feed.getId()) ? countersBefore.get(feed.getId()) : 0;
-        int newEpisodesAfter = getNewEpisodeCount(feed.getId());
+        int unplayedBefore = countersBefore.containsKey(feed.getId()) ? countersBefore.get(feed.getId()) : 0;
+        int unplayedAfter = getUnplayedEpisodeCount(feed.getId());
+        int newEpisodes = countNewEpisodes(unplayedBefore, unplayedAfter);
 
-        Log.d(TAG, "New episodes before: " + newEpisodesBefore + ", after: " + newEpisodesAfter);
-        if (newEpisodesAfter > newEpisodesBefore) {
+        Log.d(TAG, "Unplayed episodes before: " + unplayedBefore + ", after: " + unplayedAfter);
+        if (newEpisodes > 0) {
             NotificationManagerCompat notificationManager = NotificationManagerCompat.from(context);
-            showNotification(newEpisodesAfter, feed, context, notificationManager);
+            showNotification(newEpisodes, feed, context, notificationManager);
         }
     }
 
@@ -133,10 +134,14 @@ public class NewEpisodesNotification {
         }
     }
 
-    private static int getNewEpisodeCount(long feedId) {
+    static int countNewEpisodes(int unplayedBefore, int unplayedAfter) {
+        return Math.max(0, unplayedAfter - unplayedBefore);
+    }
+
+    private static int getUnplayedEpisodeCount(long feedId) {
         PodDBAdapter adapter = PodDBAdapter.getInstance();
         adapter.open();
-        Map<Long, Integer> counters = adapter.getFeedCounters(FeedCounter.SHOW_NEW, feedId);
+        Map<Long, Integer> counters = adapter.getFeedCounters(FeedCounter.SHOW_UNPLAYED, feedId);
         int episodeCount = counters.containsKey(feedId) ? counters.get(feedId) : 0;
         adapter.close();
         return episodeCount;
