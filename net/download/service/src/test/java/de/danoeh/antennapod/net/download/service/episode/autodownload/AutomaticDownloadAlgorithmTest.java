@@ -4,6 +4,7 @@ import android.content.Context;
 import androidx.preference.PreferenceManager;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -14,19 +15,15 @@ import de.danoeh.antennapod.model.feed.FeedPreferences;
 import de.danoeh.antennapod.model.feed.VolumeAdaptionSetting;
 import de.danoeh.antennapod.net.common.NetworkUtils;
 import de.danoeh.antennapod.net.download.serviceinterface.DownloadServiceInterface;
+import de.danoeh.antennapod.net.download.serviceinterface.DownloadServiceInterfaceStub;
 import de.danoeh.antennapod.storage.database.PodDBAdapter;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.ArgumentCaptor;
 import org.robolectric.RobolectricTestRunner;
 
 import static org.junit.Assert.assertEquals;
-import static org.mockito.Mockito.eq;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 
 @RunWith(RobolectricTestRunner.class)
 public class AutomaticDownloadAlgorithmTest extends DbReaderTest.TestBase {
@@ -77,7 +74,6 @@ public class AutomaticDownloadAlgorithmTest extends DbReaderTest.TestBase {
                     FeedPreferences.AutoDeleteAction.GLOBAL, VolumeAdaptionSetting.OFF,
                     FeedPreferences.NewEpisodesAction.GLOBAL, null, null));
             FeedItem item = feed.getItems().get(0);
-            item.setNew();
             item.setPubDate(new Date(i + 1));
         }
         feeds.get(1).getPreferences().setAutoDownload(FeedPreferences.AutoDownloadSetting.DISABLED);
@@ -85,6 +81,9 @@ public class AutomaticDownloadAlgorithmTest extends DbReaderTest.TestBase {
         FeedItem eligible = feeds.get(0).getItems().get(0);
         FeedItem disabled = feeds.get(1).getItems().get(0);
         FeedItem archived = feeds.get(2).getItems().get(0);
+        eligible.setNew();
+        disabled.setPlayed(false);
+        archived.setPlayed(false);
         PodDBAdapter adapter = PodDBAdapter.getInstance();
         adapter.open();
         adapter.setCompleteFeed(feeds.get(0), feeds.get(1), feeds.get(2));
@@ -103,19 +102,19 @@ public class AutomaticDownloadAlgorithmTest extends DbReaderTest.TestBase {
                 .putString(UserPreferences.PREF_EPISODE_CLEANUP,
                         Integer.toString(UserPreferences.EPISODE_CLEANUP_NULL))
                 .putString(UserPreferences.PREF_EPISODE_CACHE_SIZE, Integer.toString(cacheSize)).commit();
-        DownloadServiceInterface previousService = DownloadServiceInterface.get();
-        DownloadServiceInterface service = mock(DownloadServiceInterface.class);
-        DownloadServiceInterface.setImpl(service);
+        List<FeedItem> downloads = new ArrayList<>();
+        DownloadServiceInterface.setImpl(new DownloadServiceInterfaceStub() {
+            @Override
+            public void download(Context context, FeedItem item) {
+                downloads.add(item);
+            }
+        });
         try (var network = mockStatic(NetworkUtils.class);
                 var power = mockStatic(AutomaticDownloadAlgorithm.class)) {
             network.when(NetworkUtils::isAutoDownloadAllowed).thenReturn(true);
             power.when(() -> AutomaticDownloadAlgorithm.deviceCharging(context)).thenReturn(true);
             new AutomaticDownloadAlgorithm().autoDownloadUndownloadedItems(context).run();
-            ArgumentCaptor<FeedItem> downloads = ArgumentCaptor.forClass(FeedItem.class);
-            verify(service, times(expected.size())).download(eq(context), downloads.capture());
-            assertEquals(expected, downloads.getAllValues());
-        } finally {
-            DownloadServiceInterface.setImpl(previousService);
         }
+        assertEquals(expected, downloads);
     }
 }
