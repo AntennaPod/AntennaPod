@@ -177,7 +177,7 @@ public class SubscriptionFragment extends Fragment
 
         swipeRefreshLayout = root.findViewById(R.id.swipeRefresh);
         swipeRefreshLayout.setDistanceToTriggerSync(getResources().getInteger(R.integer.swipe_refresh_distance));
-        swipeRefreshLayout.setOnRefreshListener(() -> FeedUpdateManager.getInstance().runOnceOrAsk(requireContext()));
+        swipeRefreshLayout.setOnRefreshListener(this::refreshFeeds);
 
         floatingSelectMenu = root.findViewById(R.id.floatingSelectMenu);
         floatingSelectMenu.inflate(R.menu.nav_feed_action_speeddial);
@@ -244,6 +244,14 @@ public class SubscriptionFragment extends Fragment
                 .setChecked(UserPreferences.shouldShowSubscriptionTitle());
     }
 
+    private void refreshFeeds() {
+        if (FeedPreferences.TAG_ROOT.equals(tagAdapter.getSelectedTag())) {
+            FeedUpdateManager.getInstance().runOnceOrAsk(requireContext());
+        } else {
+            FeedUpdateManager.getInstance().runOnceOrAsk(requireContext(), tagAdapter.getSelectedTag());
+        }
+    }
+
     @Subscribe(sticky = true, threadMode = ThreadMode.MAIN)
     public void onEventMainThread(FeedUpdateRunningEvent event) {
         swipeRefreshLayout.setRefreshing(event.isFeedUpdateRunning);
@@ -253,7 +261,7 @@ public class SubscriptionFragment extends Fragment
     public boolean onMenuItemClick(MenuItem item) {
         final int itemId = item.getItemId();
         if (itemId == R.id.refresh_item) {
-            FeedUpdateManager.getInstance().runOnceOrAsk(requireContext());
+            refreshFeeds();
             return true;
         } else if (itemId == R.id.subscriptions_filter) {
             new SubscriptionsFilterDialog().show(getChildFragmentManager(), "filter");

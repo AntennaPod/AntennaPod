@@ -27,4 +27,6 @@ public abstract class FeedUpdateManager {
     public abstract void runOnceOrAsk(@NonNull Context context);
 
     public abstract void runOnceOrAsk(@NonNull Context context, @Nullable Feed feed);
+
+    public abstract void runOnceOrAsk(@NonNull Context context, @NonNull String tag);
 }
