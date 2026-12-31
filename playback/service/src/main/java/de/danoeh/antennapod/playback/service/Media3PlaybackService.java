@@ -736,6 +736,7 @@ public class Media3PlaybackService extends MediaLibraryService {
         if (sleepTimer != null && sleepTimer.isActive()) {
             sleepTimer.episodeFinishedPlayback();
             if (!sleepTimer.shouldContinueToNextEpisode()) {
+                sleepTimer = null;
                 int startPosition = playbackStartPosition;
                 Completable.fromAction(() -> PlayableUtils.updateDatabaseAfterPlayback(
                                 this, media, startPosition,
@@ -822,7 +823,11 @@ public class Media3PlaybackService extends MediaLibraryService {
                 volumeController.apply(1.0f);
                 player.pause();
             }
+            SleepTimer expiredTimer = sleepTimer;
             sleepTimer = null;
+            if (expiredTimer != null && expiredTimer.isActive()) {
+                expiredTimer.stop();
+            }
             sessionCallback.refreshNotification(mediaSession);
         } else if (event.isCancelled()) {
             volumeController.apply(1.0f);

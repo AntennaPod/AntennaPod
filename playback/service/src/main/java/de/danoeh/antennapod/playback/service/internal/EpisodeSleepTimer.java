@@ -34,6 +34,9 @@ public class EpisodeSleepTimer extends ClockSleepTimer {
         final TimerValue current = getTimeLeft();
 
         if (isEndingThisEpisode(playbackPositionEvent.getPosition())) {
+            if (currentEpisodeTimeLeft <= 0) {
+                return;
+            }
             // if we're ending this episode send the "correct" remaining time
             // this ensures that the last 10 seconds the playback volume will be reduced
             EventBus.getDefault().post(SleepTimerUpdatedEvent.updated(new TimerValue(
