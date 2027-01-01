@@ -118,6 +118,9 @@ public class ResizingOkHttpStreamFetcher extends OkHttpStreamFetcher {
                         e.printStackTrace();
                         callback.onLoadFailed(fileNotFoundException);
                     }
+                } finally {
+                    FileUtils.deleteQuietly(tempIn);
+                    FileUtils.deleteQuietly(tempOut);
                 }
             }
 
@@ -131,8 +134,6 @@ public class ResizingOkHttpStreamFetcher extends OkHttpStreamFetcher {
     @Override
     public void cleanup() {
         IOUtils.closeQuietly(stream);
-        FileUtils.deleteQuietly(tempIn);
-        FileUtils.deleteQuietly(tempOut);
         super.cleanup();
     }
 }
