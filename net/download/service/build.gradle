@@ -45,4 +45,5 @@ dependencies {
     testImplementation libs.awaitility
     testImplementation libs.mockito.core
     testImplementation libs.androidx.preference
+    testImplementation libs.androidx.work.testing
 }
