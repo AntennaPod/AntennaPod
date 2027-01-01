@@ -32,7 +32,7 @@ public class DownloadServiceInterfaceImpl extends DownloadServiceInterface {
         } else {
             workRequest.setConstraints(getConstraints());
         }
-        WorkManager.getInstance(context).enqueueUniqueWork(item.getMedia().getDownloadUrl(),
+        WorkManager.getInstance(context).enqueueUniqueWork(WORK_TAG_MEDIA_ID + item.getMedia().getId(),
                 ExistingWorkPolicy.KEEP, workRequest.build());
     }
 
@@ -42,7 +42,7 @@ public class DownloadServiceInterfaceImpl extends DownloadServiceInterface {
         }
         OneTimeWorkRequest.Builder workRequest = getRequest(context, item);
         workRequest.setConstraints(getConstraints());
-        WorkManager.getInstance(context).enqueueUniqueWork(item.getMedia().getDownloadUrl(),
+        WorkManager.getInstance(context).enqueueUniqueWork(WORK_TAG_MEDIA_ID + item.getMedia().getId(),
                 ExistingWorkPolicy.KEEP, workRequest.build());
     }
 
@@ -50,7 +50,7 @@ public class DownloadServiceInterfaceImpl extends DownloadServiceInterface {
         OneTimeWorkRequest.Builder workRequest = new OneTimeWorkRequest.Builder(EpisodeDownloadWorker.class)
                 .setInitialDelay(0L, TimeUnit.MILLISECONDS)
                 .addTag(DownloadServiceInterface.WORK_TAG)
-                .addTag(DownloadServiceInterface.WORK_TAG_EPISODE_URL + item.getMedia().getDownloadUrl());
+                .addTag(DownloadServiceInterface.WORK_TAG_MEDIA_ID + item.getMedia().getId());
         if (!item.isTagged(FeedItem.TAG_QUEUE) && UserPreferences.enqueueDownloadedEpisodes()) {
             DBWriter.addQueueItem(context, item);
             workRequest.addTag(DownloadServiceInterface.WORK_DATA_WAS_QUEUED);
@@ -75,7 +75,7 @@ public class DownloadServiceInterfaceImpl extends DownloadServiceInterface {
         if (media.fileExists()) {
             DBWriter.deleteFeedMediaOfItem(context, media); // Remove partially downloaded file
         }
-        String tag = WORK_TAG_EPISODE_URL + media.getDownloadUrl();
+        String tag = WORK_TAG_MEDIA_ID + media.getId();
         Future<List<WorkInfo>> future = WorkManager.getInstance(context).getWorkInfosByTag(tag);
         Observable.fromFuture(future)
                 .subscribeOn(Schedulers.computation())

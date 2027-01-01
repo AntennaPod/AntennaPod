@@ -83,11 +83,11 @@ public class HorizontalItemViewHolder extends RecyclerView.ViewHolder {
                 setProgressBar(false, 0);
             }
 
-            if (DownloadServiceInterface.get().isDownloadingEpisode(media.getDownloadUrl())) {
-                float percent = 0.01f * DownloadServiceInterface.get().getProgress(media.getDownloadUrl());
+            if (DownloadServiceInterface.get().isDownloadingEpisode(media)) {
+                float percent = 0.01f * DownloadServiceInterface.get().getProgress(media);
                 circularProgressBar.setPercentage(Math.max(percent, 0.01f), item);
                 circularProgressBar.setIndeterminate(
-                        DownloadServiceInterface.get().isEpisodeQueued(media.getDownloadUrl()));
+                        DownloadServiceInterface.get().isEpisodeQueued(media));
             } else if (media.isDownloaded()) {
                 circularProgressBar.setPercentage(1, item); // Do not animate 100% -> 0%
                 circularProgressBar.setIndeterminate(false);

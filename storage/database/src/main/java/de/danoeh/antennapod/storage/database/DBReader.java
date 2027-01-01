@@ -536,10 +536,10 @@ public final class DBReader {
         }
     }
 
-    public static synchronized List<FeedItem> getFeedItemsWithUrl(List<String> urls) {
+    public static synchronized List<FeedItem> getFeedItemsWithMediaIds(List<Long> mediaIds) {
         PodDBAdapter adapter = PodDBAdapter.getInstance();
         adapter.open();
-        try (FeedItemCursor itemCursor = new FeedItemCursor(adapter.getFeedItemCursorByUrl(urls))) {
+        try (FeedItemCursor itemCursor = new FeedItemCursor(adapter.getFeedItemCursorByMediaIds(mediaIds))) {
             List<FeedItem> items = extractItemlistFromCursor(itemCursor);
             loadFeedDataOfFeedItemList(items);
             return items;

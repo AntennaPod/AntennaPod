@@ -379,8 +379,8 @@ public abstract class EpisodesListFragment extends Fragment
 
     @Subscribe(sticky = true, threadMode = ThreadMode.MAIN)
     public void onEventMainThread(EpisodeDownloadEvent event) {
-        for (String downloadUrl : event.getUrls()) {
-            int pos = EpisodeDownloadEvent.indexOfItemWithDownloadUrl(episodes, downloadUrl);
+        for (Long mediaId : event.getMediaIds()) {
+            int pos = EpisodeDownloadEvent.indexOfItemWithMediaId(episodes, mediaId);
             if (pos >= 0) {
                 listAdapter.notifyItemChangedCompat(pos);
             }

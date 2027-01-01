@@ -138,11 +138,11 @@ public class EpisodeItemViewHolder extends RecyclerView.ViewHolder {
 
         itemView.setActivated(PlaybackStatus.isCurrentlyPlaying(media));
 
-        if (DownloadServiceInterface.get().isDownloadingEpisode(media.getDownloadUrl())) {
-            float percent = 0.01f * DownloadServiceInterface.get().getProgress(media.getDownloadUrl());
+        if (DownloadServiceInterface.get().isDownloadingEpisode(media)) {
+            float percent = 0.01f * DownloadServiceInterface.get().getProgress(media);
             secondaryActionProgress.setPercentage(Math.max(percent, 0.01f), item);
             secondaryActionProgress.setIndeterminate(
-                    DownloadServiceInterface.get().isEpisodeQueued(media.getDownloadUrl()));
+                    DownloadServiceInterface.get().isEpisodeQueued(media));
         } else if (media.isDownloaded()) {
             secondaryActionProgress.setPercentage(1, item); // Do not animate 100% -> 0%
             secondaryActionProgress.setIndeterminate(false);

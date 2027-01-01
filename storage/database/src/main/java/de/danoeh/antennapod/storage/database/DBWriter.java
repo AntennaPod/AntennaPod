@@ -219,7 +219,7 @@ public class DBWriter {
                     EventBus.getDefault().post(new PlayerStatusEvent());
                 }
                 if (!item.getFeed().isLocalFeed()) {
-                    if (DownloadServiceInterface.get().isDownloadingEpisode(item.getMedia().getDownloadUrl())) {
+                    if (DownloadServiceInterface.get().isDownloadingEpisode(item.getMedia())) {
                         DownloadServiceInterface.get().cancel(context, item.getMedia());
                     }
                     if (item.getMedia().isDownloaded()) {

@@ -7,6 +7,7 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.preference.PreferenceManager;
 
 import de.danoeh.antennapod.system.CrashReportWriter;
+import de.danoeh.antennapod.net.download.serviceinterface.DownloadServiceInterface;
 import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
 import org.apache.commons.lang3.StringUtils;
 
@@ -186,6 +187,9 @@ public class PreferenceUpgrader {
         }
         if (oldVersion < 3130000) {
             UserPreferences.setBottomNavigationEnabled(true);
+        }
+        if (oldVersion < 3140000) {
+            DownloadServiceInterface.get().cancelAll(context);
         }
     }
 }

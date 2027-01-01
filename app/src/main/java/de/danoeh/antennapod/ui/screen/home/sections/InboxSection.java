@@ -102,8 +102,8 @@ public class InboxSection extends HomeSection {
 
     @Subscribe(sticky = true, threadMode = ThreadMode.MAIN)
     public void onEventMainThread(EpisodeDownloadEvent event) {
-        for (String downloadUrl : event.getUrls()) {
-            int pos = EpisodeDownloadEvent.indexOfItemWithDownloadUrl(items, downloadUrl);
+        for (Long mediaId : event.getMediaIds()) {
+            int pos = EpisodeDownloadEvent.indexOfItemWithMediaId(items, mediaId);
             if (pos >= 0) {
                 adapter.notifyItemChangedCompat(pos);
             }
