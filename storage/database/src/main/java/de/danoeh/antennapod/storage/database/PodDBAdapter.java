@@ -1436,7 +1436,7 @@ public class PodDBAdapter {
      * beginning and the end of the string returned by the escape method.
      */
     private String[] prepareSearchQuery(String query) {
-        String[] queryWords = query.split("\\s+");
+        String[] queryWords = query.trim().split("\\s+");
         for (int i = 0; i < queryWords.length; ++i) {
             StringBuilder builder = new StringBuilder();
             DatabaseUtils.appendEscapedSQLString(builder, queryWords[i]);
@@ -1490,7 +1490,15 @@ public class PodDBAdapter {
             }
         }
 
-        sb.append(") ORDER BY " + KEY_PUBDATE + " DESC LIMIT 300");
+        String orderedWords = TextUtils.join("%", queryWords);
+        sb.append(") ORDER BY CASE"
+                + " WHEN " + KEY_TITLE + " LIKE '%" + orderedWords + "%' THEN 1"
+                + " WHEN " + KEY_TITLE + " LIKE '%"
+                        + TextUtils.join("%' AND " + KEY_TITLE + " LIKE '%", queryWords) + "%' THEN 2"
+                + " WHEN " + KEY_DESCRIPTION + " LIKE '%" + orderedWords + "%' THEN 3"
+                + " WHEN " + KEY_TITLE + " LIKE '%"
+                        + TextUtils.join("%' OR " + KEY_TITLE + " LIKE '%", queryWords) + "%' THEN 4"
+                + " ELSE 5 END, " + KEY_PUBDATE + " DESC LIMIT 300");
 
         return db.rawQuery(sb.toString(), null);
     }
