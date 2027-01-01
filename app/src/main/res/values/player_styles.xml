@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="PlayerSeekButton" parent="Widget.Material3.Button.IconButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:padding">0dp</item>
+        <item name="icon">@drawable/ic_player_seek</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconSize">36dp</item>
+        <item name="iconTint">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="PlayerSeekInterval">
+        <item name="android:layout_width">20dp</item>
+        <item name="android:layout_height">20dp</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textAppearance">?attr/textAppearanceLabelMedium</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="autoSizeMaxTextSize">12sp</item>
+        <item name="autoSizeMinTextSize">10dp</item>
+        <item name="autoSizeStepGranularity">1dp</item>
+        <item name="autoSizeTextType">uniform</item>
+    </style>
+</resources>

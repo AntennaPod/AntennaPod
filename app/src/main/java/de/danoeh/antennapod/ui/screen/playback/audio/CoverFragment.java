@@ -8,7 +8,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.res.Configuration;
-import android.graphics.ColorFilter;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
@@ -22,8 +21,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.core.content.ContextCompat;
-import androidx.core.graphics.BlendModeColorFilterCompat;
-import androidx.core.graphics.BlendModeCompat;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.media3.common.C;
 import androidx.media3.common.DeviceInfo;
@@ -87,6 +85,7 @@ import static android.widget.LinearLayout.LayoutParams.WRAP_CONTENT;
 public class CoverFragment extends Fragment {
     private static final String TAG = "CoverFragment";
     private CoverFragmentBinding viewBinding;
+    private AnimatorSet titleAnimation;
     private Disposable disposable;
     private int displayedChapterIndex = -1;
     private FeedMedia media;
@@ -105,14 +104,7 @@ public class CoverFragment extends Fragment {
         });
         viewBinding.videoPlayerView.setOnClickListener(v ->
                 startActivity(new VideoPlayerActivityStarter(requireContext()).getIntent()));
-        viewBinding.openDescription.setOnClickListener(view -> ((AudioPlayerFragment) requireParentFragment())
-                .scrollToPage(AudioPlayerFragment.POS_DESCRIPTION, true));
-        ColorFilter colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-                viewBinding.txtvPodcastTitle.getCurrentTextColor(), BlendModeCompat.SRC_IN);
-        viewBinding.butNextChapter.setColorFilter(colorFilter);
-        viewBinding.butPrevChapter.setColorFilter(colorFilter);
-        viewBinding.descriptionIcon.setColorFilter(colorFilter);
-        viewBinding.chapterButton.setOnClickListener(v ->
+        viewBinding.chaptersLabel.setOnClickListener(v ->
                 new ChaptersFragment().show(getChildFragmentManager(), ChaptersFragment.TAG));
         viewBinding.butPrevChapter.setOnClickListener(v -> seekToPrevChapter());
         viewBinding.butNextChapter.setOnClickListener(v -> seekToNextChapter());
@@ -169,11 +161,12 @@ public class CoverFragment extends Fragment {
         viewBinding.txtvEpisodeTitle.setOnClickListener(v -> {
             int lines = viewBinding.txtvEpisodeTitle.getLineCount();
             int animUnit = 1500;
-            if (lines > viewBinding.txtvEpisodeTitle.getMaxLines()) {
+            if (lines > viewBinding.txtvEpisodeTitle.getMaxLines()
+                    && (titleAnimation == null || !titleAnimation.isStarted())) {
                 int titleHeight = viewBinding.txtvEpisodeTitle.getHeight()
                         - viewBinding.txtvEpisodeTitle.getPaddingTop()
                         - viewBinding.txtvEpisodeTitle.getPaddingBottom();
-                ObjectAnimator verticalMarquee = ObjectAnimator.ofInt(
+                final ObjectAnimator verticalMarquee = ObjectAnimator.ofInt(
                         viewBinding.txtvEpisodeTitle, "scrollY", 0, (lines - viewBinding.txtvEpisodeTitle.getMaxLines())
                                         * (titleHeight / viewBinding.txtvEpisodeTitle.getMaxLines()))
                         .setDuration(lines * animUnit);
@@ -183,14 +176,14 @@ public class CoverFragment extends Fragment {
                 fadeOut.addListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
-                        viewBinding.txtvEpisodeTitle.scrollTo(0, 0);
+                        v.scrollTo(0, 0);
                     }
                 });
                 ObjectAnimator fadeBackIn = ObjectAnimator.ofFloat(
                         viewBinding.txtvEpisodeTitle, "alpha", 1);
-                AnimatorSet set = new AnimatorSet();
-                set.playSequentially(verticalMarquee, fadeOut, fadeBackIn);
-                set.start();
+                titleAnimation = new AnimatorSet();
+                titleAnimation.playSequentially(verticalMarquee, fadeOut, fadeBackIn);
+                titleAnimation.start();
             }
         });
         
@@ -234,16 +227,21 @@ public class CoverFragment extends Fragment {
         if (chapterIndex > -1 && chapters != null) {
             if (media.getPosition() > media.getDuration() || chapterIndex >= chapters.size() - 1) {
                 displayedChapterIndex = chapters.size() - 1;
-                viewBinding.butNextChapter.setVisibility(View.INVISIBLE);
+                viewBinding.butNextChapter.setEnabled(false);
             } else {
                 displayedChapterIndex = chapterIndex;
-                viewBinding.butNextChapter.setVisibility(View.VISIBLE);
+                viewBinding.butNextChapter.setEnabled(true);
             }
         } else {
             displayedChapterIndex = -1;
-            viewBinding.butNextChapter.setVisibility(View.VISIBLE);
+            viewBinding.butNextChapter.setEnabled(true);
         }
 
+        Chapter chapter = getCurrentChapter();
+        String title = chapter == null ? null : chapter.getTitle();
+        viewBinding.chaptersLabel.setText(TextUtils.isEmpty(title) ? getString(R.string.chapters_label) : title);
+        viewBinding.chaptersLabel.setContentDescription(getString(R.string.chapters_label));
+        ViewCompat.setStateDescription(viewBinding.chaptersLabel, title);
         displayCoverImage();
     }
 
@@ -415,6 +413,10 @@ public class CoverFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        if (titleAnimation != null) {
+            titleAnimation.cancel();
+            titleAnimation = null;
+        }
         if (disposable != null) {
             disposable.dispose();
         }
@@ -450,17 +452,15 @@ public class CoverFragment extends Fragment {
                         .apply(options))
                 .apply(options);
 
-        if (displayedChapterIndex == -1 || media == null || media.getChapters() == null
-                || TextUtils.isEmpty(media.getChapters().get(displayedChapterIndex).getImageUrl())) {
-            cover.into(viewBinding.imgvCover);
-        } else {
-            Glide.with(this)
+        Chapter chapter = getCurrentChapter();
+        if (chapter != null && !TextUtils.isEmpty(chapter.getImageUrl())) {
+            cover = Glide.with(this)
                     .load(EmbeddedChapterImage.getModelFor(media, displayedChapterIndex))
                     .apply(options)
                     .thumbnail(cover)
-                    .error(cover)
-                    .into(viewBinding.imgvCover);
+                    .error(cover);
         }
+        cover.into(viewBinding.imgvCover);
     }
 
     @Override
@@ -470,24 +470,35 @@ public class CoverFragment extends Fragment {
     }
 
     private void configureForOrientation(Configuration newConfig) {
-        boolean isPortrait = newConfig.orientation == Configuration.ORIENTATION_PORTRAIT;
+        boolean landscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE;
+        int spacing = getResources().getDimensionPixelSize(R.dimen.audioplayer_playercontrols_margin);
+        viewBinding.coverFragment.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        viewBinding.coverHolder.setPadding(0, 0, 0, landscape ? spacing : 0);
+        boolean compact = newConfig.screenHeightDp < 740;
+        int top = landscape ? 0 : compact ? spacing : spacing * 2;
+        viewBinding.coverFragmentTextContainer.setPadding(0, top, 0, 0);
+        viewBinding.txtvPodcastTitle.setMaxLines(compact ? 1 : 2);
+        int titleLines = !compact && newConfig.fontScale <= 1.2f ? 3 : 2;
+        viewBinding.txtvEpisodeTitle.setMaxLines(landscape && newConfig.screenHeightDp < 380 ? 1 : titleLines);
+        viewBinding.txtvEpisodeTitle.setTextAppearance(newConfig.screenHeightDp < 600
+                ? R.style.TextAppearance_Material3_TitleMedium : R.style.TextAppearance_Material3_TitleLarge);
 
-        viewBinding.coverFragment.setOrientation(isPortrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-
-        if (isPortrait) {
+        ((ViewGroup) viewBinding.chapterButton.getParent()).removeView(viewBinding.chapterButton);
+        if (landscape) {
+            viewBinding.coverHolder.setLayoutParams(new LinearLayout.LayoutParams(0, MATCH_PARENT, 1));
+            viewBinding.coverFragmentTextContainer.setLayoutParams(
+                    new LinearLayout.LayoutParams(0, WRAP_CONTENT, compact ? 2 : 1));
+            if (newConfig.screenHeightDp < 400) {
+                viewBinding.coverFragment.addView(viewBinding.chapterButton,
+                        new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1.5f));
+            } else {
+                viewBinding.coverFragmentTextContainer.addView(viewBinding.chapterButton, WRAP_CONTENT, WRAP_CONTENT);
+            }
+        } else {
             viewBinding.coverHolder.setLayoutParams(new LinearLayout.LayoutParams(MATCH_PARENT, 0, 1));
             viewBinding.coverFragmentTextContainer.setLayoutParams(
                     new LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
-        } else {
-            viewBinding.coverHolder.setLayoutParams(new LinearLayout.LayoutParams(0, MATCH_PARENT, 1));
-            viewBinding.coverFragmentTextContainer.setLayoutParams(new LinearLayout.LayoutParams(0, MATCH_PARENT, 1));
-        }
-
-        ((ViewGroup) viewBinding.episodeDetails.getParent()).removeView(viewBinding.episodeDetails);
-        if (isPortrait) {
-            viewBinding.coverFragment.addView(viewBinding.episodeDetails);
-        } else {
-            viewBinding.coverFragmentTextContainer.addView(viewBinding.episodeDetails);
+            viewBinding.coverFragment.addView(viewBinding.chapterButton, WRAP_CONTENT, WRAP_CONTENT);
         }
     }
 
