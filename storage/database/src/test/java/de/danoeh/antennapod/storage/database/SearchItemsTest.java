@@ -16,6 +16,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
@@ -24,6 +25,7 @@ import static org.junit.Assert.assertEquals;
 @RunWith(RobolectricTestRunner.class)
 public class SearchItemsTest {
     private Context context;
+    private Feed feed;
 
     @Before
     public void setUp() {
@@ -35,6 +37,10 @@ public class SearchItemsTest {
         adapter.open();
         adapter.close();
         SynchronizationQueue.setInstance(new SynchronizationQueueStub());
+
+        feed = new Feed("https://example.com/feed.xml", null, "Test Feed");
+        feed.setState(Feed.STATE_SUBSCRIBED);
+        feed.setItems(new ArrayList<>());
     }
 
     @After
@@ -45,87 +51,59 @@ public class SearchItemsTest {
 
     @Test
     public void testSearchOrdersByMatchCategoryAndDate() {
-        Feed feed = new Feed("https://example.com/feed.xml", null, "Test Feed");
-        feed.setState(Feed.STATE_SUBSCRIBED);
-        feed.setItems(new ArrayList<>());
-
-        feed.getItems().add(createItem("tier5-old", "Unrelated 1",
-                "Broker and power reversed", 5_000L, feed));
-        feed.getItems().add(createItem("tier5-new", "Unrelated 2",
-                "Broker and power newer", 60_000L, feed));
-        feed.getItems().add(createItem("tier4", "Power only",
-                "Mentions broker here", 50_000L, feed));
-        feed.getItems().add(createItem("tier3", "Unrelated 3",
-                "All about the power broker", 40_000L, feed));
-        feed.getItems().add(createItem("tier2", "Broker Power",
-                "Nothing", 30_000L, feed));
-        feed.getItems().add(createItem("tier1-old", "The Power Broker",
-                "Nothing", 10_000L, feed));
-        feed.getItems().add(createItem("tier1-new", "Power of the Broker",
-                "Nothing", 20_000L, feed));
-        feed.getItems().add(createItem("missing-word", "Power only",
-                "Does not contain the second term", 70_000L, feed));
-
+        addItem("tier5-old", "Unrelated 1", "Second and first reversed", 5_000L);
+        addItem("tier5-new", "Unrelated 2", "Second and first newer", 60_000L);
+        addItem("tier4", "First only", "Mentions second here", 50_000L);
+        addItem("tier3", "Unrelated 3", "All about the first second", 40_000L);
+        addItem("tier2", "Second First", "Nothing", 30_000L);
+        addItem("tier1-old", "The First Second", "Nothing", 10_000L);
+        addItem("tier1-new", "First and then Second", "Nothing", 20_000L);
+        addItem("missing-word", "First only", "Does not contain the other word", 70_000L);
         Feed savedFeed = FeedDatabaseWriter.updateFeed(context, feed, false);
 
-        List<FeedItem> results = DBReader.searchFeedItems(savedFeed.getId(), "power broker",
-                FeedItemFilter.unfiltered());
-
-        assertEquals(7, results.size());
-        assertEquals("tier1-new", results.get(0).getItemIdentifier());
-        assertEquals("tier1-old", results.get(1).getItemIdentifier());
-        assertEquals("tier2", results.get(2).getItemIdentifier());
-        assertEquals("tier3", results.get(3).getItemIdentifier());
-        assertEquals("tier4", results.get(4).getItemIdentifier());
-        assertEquals("tier5-new", results.get(5).getItemIdentifier());
-        assertEquals("tier5-old", results.get(6).getItemIdentifier());
+        List<String> ids = search(savedFeed.getId(), "first second");
+        assertEquals(Arrays.asList("tier1-new", "tier1-old", "tier2", "tier3", "tier4", "tier5-new", "tier5-old"), ids);
     }
 
     @Test
     public void testSingleWordSearchPrioritizesTitleOverDescription() {
-        Feed feed = new Feed("https://example.com/feed.xml", null, "Test Feed");
-        feed.setState(Feed.STATE_SUBSCRIBED);
-        feed.setItems(new ArrayList<>());
-
-        feed.getItems().add(createItem("desc-match", "Episode 1",
-                "Contains podcast in description", 50_000L, feed));
-        feed.getItems().add(createItem("title-match", "Podcast Episode",
-                "Other description", 10_000L, feed));
-
+        addItem("desc-match", "Episode 1", "Contains podcast in description", 50_000L);
+        addItem("title-match", "Podcast Episode", "Other description", 10_000L);
         FeedDatabaseWriter.updateFeed(context, feed, false);
 
-        List<FeedItem> results = DBReader.searchFeedItems(0, "podcast", FeedItemFilter.unfiltered());
-
-        assertEquals(2, results.size());
-        assertEquals("title-match", results.get(0).getItemIdentifier());
-        assertEquals("desc-match", results.get(1).getItemIdentifier());
+        assertEquals(Arrays.asList("title-match", "desc-match"), search(0, "podcast"));
     }
 
     @Test
     public void testSearchHandlesApostropheInQuery() {
-        Feed feed = new Feed("https://example.com/feed.xml", null, "Test Feed");
-        feed.setState(Feed.STATE_SUBSCRIBED);
-        feed.setItems(new ArrayList<>());
-
-        feed.getItems().add(createItem("desc-match", "Episode",
-                "Don't stop listening", 50_000L, feed));
-        feed.getItems().add(createItem("title-match", "Don't Stop Now",
-                "Other", 10_000L, feed));
-
+        addItem("desc-match", "Episode", "Don't stop listening", 50_000L);
+        addItem("title-match", "Don't Stop Now", "Other", 10_000L);
         FeedDatabaseWriter.updateFeed(context, feed, false);
 
-        List<FeedItem> results = DBReader.searchFeedItems(0, "don't stop", FeedItemFilter.unfiltered());
-
-        assertEquals(2, results.size());
-        assertEquals("title-match", results.get(0).getItemIdentifier());
-        assertEquals("desc-match", results.get(1).getItemIdentifier());
+        assertEquals(Arrays.asList("title-match", "desc-match"), search(0, "don't stop"));
     }
 
-    private FeedItem createItem(String identifier, String title, String description, long pubDateMs, Feed feed) {
-        FeedItem item = new FeedItem(0, title, identifier, "https://example.com/" + identifier,
-                new Date(pubDateMs), FeedItem.UNPLAYED, feed);
+    @Test
+    public void testSearchIgnoresSurroundingSpaces() {
+        addItem("desc-match", "Unrelated", "Second and first", 50_000L);
+        addItem("partial-title-match", "First only", "Mentions second here", 10_000L);
+        FeedDatabaseWriter.updateFeed(context, feed, false);
+
+        assertEquals(Arrays.asList("partial-title-match", "desc-match"), search(0, " first second "));
+    }
+
+    private List<String> search(long feedId, String query) {
+        List<String> identifiers = new ArrayList<>();
+        for (FeedItem item : DBReader.searchFeedItems(feedId, query, FeedItemFilter.unfiltered())) {
+            identifiers.add(item.getItemIdentifier());
+        }
+        return identifiers;
+    }
+
+    private void addItem(String identifier, String title, String description, long pubDateMs) {
+        FeedItem item = new FeedItem(0, title, identifier, identifier, new Date(pubDateMs), FeedItem.UNPLAYED, feed);
         item.setDescriptionIfLonger(description);
         item.setMedia(new FeedMedia(item, "https://example.com/media/" + identifier + ".mp3", 1000, "audio/mpeg"));
-        return item;
+        feed.getItems().add(item);
     }
 }
