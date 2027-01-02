@@ -663,6 +663,9 @@
     <!-- import and export -->
     <string name="import_export_summary">Move subscriptions and queue to another device</string>
     <string name="database">Database</string>
+    <string name="database_corruption_title">Database damage detected</string>
+    <string name="database_corruption_reminder">Remind me in 30 days</string>
+    <string name="database_corruption_message">Your subscriptions and listening history may be at risk.\n\nKeep a separate copy of your backups. If you restore one, choose a backup made before the damage occurred.\n\nRestoring a backup replaces your current data.</string>
     <string name="opml">OPML</string>
     <string name="html">HTML</string>
     <string name="html_export_summary">Show your subscriptions to a friend</string>

@@ -357,4 +357,17 @@ class DBUpgrader {
         }
     }
 
+    static DatabaseIntegrityChecker.Result upgradeIndexes(SQLiteDatabase db) {
+        DatabaseIntegrityChecker.Result result = DatabaseIntegrityChecker.check(db);
+        if (result == DatabaseIntegrityChecker.Result.OK) {
+            db.execSQL("DROP INDEX IF EXISTS " + PodDBAdapter.INDEX_NAME_FEEDITEMS_READ);
+            db.execSQL(PodDBAdapter.CREATE_INDEX_FEEDITEMS_READ);
+            db.execSQL("DROP INDEX IF EXISTS " + PodDBAdapter.INDEX_NAME_FEEDITEMS_FEED);
+            db.execSQL(PodDBAdapter.CREATE_INDEX_FEEDITEMS_FEED);
+            db.execSQL("DROP INDEX IF EXISTS " + PodDBAdapter.INDEX_NAME_FEEDMEDIA_FEEDITEM);
+            db.execSQL(PodDBAdapter.CREATE_INDEX_FEEDMEDIA_FEEDITEM);
+        }
+        return result;
+    }
+
 }

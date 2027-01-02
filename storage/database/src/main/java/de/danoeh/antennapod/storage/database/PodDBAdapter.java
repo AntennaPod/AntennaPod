@@ -55,7 +55,7 @@ public class PodDBAdapter {
 
     private static final String TAG = "PodDBAdapter";
     public static final String DATABASE_NAME = "Antennapod.db";
-    public static final int VERSION = 3110000;
+    public static final int VERSION = 3140000;
 
     /**
      * Maximum number of arguments for IN-operator.
@@ -223,25 +223,28 @@ public class PodDBAdapter {
             + KEY_LINK + " TEXT," + KEY_IMAGE_URL + " TEXT)";
 
     // SQL Statements for creating indexes
+    static final String INDEX_NAME_FEEDITEMS_FEED = TABLE_NAME_FEED_ITEMS + "_" + KEY_FEED;
     static final String CREATE_INDEX_FEEDITEMS_FEED = "CREATE INDEX "
-            + TABLE_NAME_FEED_ITEMS + "_" + KEY_FEED + " ON " + TABLE_NAME_FEED_ITEMS + " ("
-            + KEY_FEED + ")";
+            + INDEX_NAME_FEEDITEMS_FEED + " ON " + TABLE_NAME_FEED_ITEMS + " ("
+            + KEY_FEED + ", " + KEY_PUBDATE + ", " + KEY_READ + ")";
 
     static final String CREATE_INDEX_FEEDITEMS_PUBDATE = "CREATE INDEX "
             + TABLE_NAME_FEED_ITEMS + "_" + KEY_PUBDATE + " ON " + TABLE_NAME_FEED_ITEMS + " ("
             + KEY_PUBDATE + ")";
 
+    static final String INDEX_NAME_FEEDITEMS_READ = TABLE_NAME_FEED_ITEMS + "_" + KEY_READ;
     static final String CREATE_INDEX_FEEDITEMS_READ = "CREATE INDEX "
-            + TABLE_NAME_FEED_ITEMS + "_" + KEY_READ + " ON " + TABLE_NAME_FEED_ITEMS + " ("
-            + KEY_READ + ")";
+            + INDEX_NAME_FEEDITEMS_READ + " ON " + TABLE_NAME_FEED_ITEMS + " ("
+            + KEY_READ + ", " + KEY_PUBDATE + ", " + KEY_FEED + ")";
 
     static final String CREATE_INDEX_QUEUE_FEEDITEM = "CREATE INDEX "
             + TABLE_NAME_QUEUE + "_" + KEY_FEEDITEM + " ON " + TABLE_NAME_QUEUE + " ("
             + KEY_FEEDITEM + ")";
 
+    static final String INDEX_NAME_FEEDMEDIA_FEEDITEM = TABLE_NAME_FEED_MEDIA + "_" + KEY_FEEDITEM;
     static final String CREATE_INDEX_FEEDMEDIA_FEEDITEM = "CREATE INDEX "
-            + TABLE_NAME_FEED_MEDIA + "_" + KEY_FEEDITEM + " ON " + TABLE_NAME_FEED_MEDIA + " ("
-            + KEY_FEEDITEM + ")";
+            + INDEX_NAME_FEEDMEDIA_FEEDITEM + " ON " + TABLE_NAME_FEED_MEDIA + " ("
+            + KEY_FEEDITEM + ", " + KEY_DOWNLOAD_DATE + ")";
 
     static final String CREATE_INDEX_SIMPLECHAPTERS_FEEDITEM = "CREATE INDEX "
             + TABLE_NAME_SIMPLECHAPTERS + "_" + KEY_FEEDITEM + " ON " + TABLE_NAME_SIMPLECHAPTERS + " ("
@@ -380,7 +383,7 @@ public class PodDBAdapter {
     }
 
     private PodDBAdapter() {
-        dbHelper = new PodDBHelper(PodDBAdapter.context, DATABASE_NAME, null);
+        dbHelper = new PodDBHelper(PodDBAdapter.context, DATABASE_NAME, null, new PodDbErrorHandler());
         db = openDb();
     }
 
@@ -1569,9 +1572,15 @@ public class PodDBAdapter {
      * Called when a database corruption happens.
      */
     public static class PodDbErrorHandler implements DatabaseErrorHandler {
+        private boolean upgradingIndexes;
+
         @Override
         public void onCorruption(SQLiteDatabase db) {
             Log.e(TAG, "Database corrupted: " + db.getPath());
+            if (upgradingIndexes) {
+                DatabaseIntegrityChecker.report(context, DatabaseIntegrityChecker.Result.CORRUPT);
+                return;
+            }
 
             File dbPath = new File(db.getPath());
             File backupFolder = PodDBAdapter.context.getExternalFilesDir(null);
@@ -1591,6 +1600,8 @@ public class PodDBAdapter {
      * Helper class for opening the Antennapod database.
      */
     private static class PodDBHelper extends SQLiteOpenHelper {
+        private final PodDbErrorHandler errorHandler;
+
         /**
          * Constructor.
          *
@@ -1598,8 +1609,10 @@ public class PodDBAdapter {
          * @param name    Name of the database
          * @param factory to use for creating cursor objects
          */
-        public PodDBHelper(final Context context, final String name, final CursorFactory factory) {
-            super(context, name, factory, VERSION, new PodDbErrorHandler());
+        public PodDBHelper(final Context context, final String name, final CursorFactory factory,
+                           PodDbErrorHandler errorHandler) {
+            super(context, name, factory, VERSION, errorHandler);
+            this.errorHandler = errorHandler;
         }
 
         @Override
@@ -1624,6 +1637,14 @@ public class PodDBAdapter {
         public void onUpgrade(final SQLiteDatabase db, final int oldVersion, final int newVersion) {
             Log.w("DBAdapter", "Upgrading from version " + oldVersion + " to " + newVersion + ".");
             DBUpgrader.upgrade(db, oldVersion, newVersion);
+            if (oldVersion < 3140000) {
+                errorHandler.upgradingIndexes = true;
+                try {
+                    DatabaseIntegrityChecker.report(context, DBUpgrader.upgradeIndexes(db));
+                } finally {
+                    errorHandler.upgradingIndexes = false;
+                }
+            }
         }
     }
 }

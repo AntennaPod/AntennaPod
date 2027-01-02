@@ -11,6 +11,7 @@ import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
+import de.danoeh.antennapod.storage.database.DatabaseIntegrityChecker;
 import de.danoeh.antennapod.storage.database.PodDBAdapter;
 import de.danoeh.antennapod.ui.notifications.NotificationUtils;
 
@@ -33,6 +34,9 @@ public class DatabaseMaintenanceWorker extends Worker {
     @Override
     @NonNull
     public Result doWork() {
+        if (DatabaseIntegrityChecker.check(getApplicationContext()) != DatabaseIntegrityChecker.Result.OK) {
+            return Result.success();
+        }
         PodDBAdapter adapter = PodDBAdapter.getInstance();
         adapter.open();
         adapter.clearOldDownloadLog();
