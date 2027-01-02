@@ -32,7 +32,7 @@ public class AntennaPodSslSocketFactory extends SSLSocketFactory {
             sslContext.init(null, new TrustManager[] {trustManager}, null);
             factory = sslContext.getSocketFactory();
         } catch (GeneralSecurityException e) {
-            e.printStackTrace();
+            throw new IllegalStateException("Unable to initialize TLS provider", e);
         }
     }
 
