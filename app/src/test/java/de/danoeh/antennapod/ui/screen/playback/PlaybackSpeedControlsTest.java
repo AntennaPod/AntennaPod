@@ -70,7 +70,7 @@ public class PlaybackSpeedControlsTest {
     private void assertSkipSilenceReachable(@LayoutRes int layout, @IdRes int skipSilenceId) {
         NestedScrollView sheet = (NestedScrollView) LayoutInflater.from(context).inflate(
                 layout, new FrameLayout(context), false);
-        View skipSilence = sheet.findViewById(skipSilenceId);
+        final View skipSilence = sheet.findViewById(skipSilenceId);
         resize(sheet, 360, 640);
         assertEquals(0, sheet.getScrollY());
         resize(sheet, 640, 160);
