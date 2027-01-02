@@ -71,9 +71,9 @@ public class FinalShareScreen extends EchoScreen {
             viewBinding.backgroundImage.setImageDrawable(null);
             viewBinding.backgroundImage.setImageDrawable(background);
             File file = new File(UserPreferences.getDataFolder(null), "AntennaPodEcho.png");
-            FileOutputStream stream = new FileOutputStream(file);
-            bitmap.compress(Bitmap.CompressFormat.PNG, 90, stream);
-            stream.close();
+            try (FileOutputStream stream = new FileOutputStream(file)) {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 90, stream);
+            }
 
             Uri fileUri = FileProvider.getUriForFile(context, context.getString(R.string.provider_authority), file);
             new ShareCompat.IntentBuilder(context)

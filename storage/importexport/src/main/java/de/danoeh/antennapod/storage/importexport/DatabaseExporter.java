@@ -80,12 +80,12 @@ public class DatabaseExporter {
             inputStream = context.getContentResolver().openInputStream(inputUri);
             FileUtils.copyInputStreamToFile(inputStream, tempDB);
 
-            SQLiteDatabase db = SQLiteDatabase.openDatabase(tempDB.getAbsolutePath(),
-                    null, SQLiteDatabase.OPEN_READONLY);
-            if (db.getVersion() > PodDBAdapter.VERSION) {
-                throw new IOException(context.getString(R.string.import_no_downgrade));
+            try (SQLiteDatabase db = SQLiteDatabase.openDatabase(tempDB.getAbsolutePath(),
+                    null, SQLiteDatabase.OPEN_READONLY)) {
+                if (db.getVersion() > PodDBAdapter.VERSION) {
+                    throw new IOException(context.getString(R.string.import_no_downgrade));
+                }
             }
-            db.close();
 
             File currentDB = context.getDatabasePath(PodDBAdapter.DATABASE_NAME);
             if (!currentDB.delete()) {
