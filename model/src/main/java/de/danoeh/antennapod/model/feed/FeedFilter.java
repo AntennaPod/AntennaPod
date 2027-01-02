@@ -95,7 +95,7 @@ public class FeedFilter implements Serializable {
 
         // if they only set minimal duration filter and arrived here, autodownload
         // should happen
-        if (hasMinimalDurationFilter()) {
+        if (!hasIncludeFilter() && hasMinimalDurationFilter()) {
             return true;
         }
 
