@@ -1,12 +1,14 @@
 package de.danoeh.antennapod.net.download.serviceinterface;
 
 import android.content.Context;
+import androidx.annotation.Nullable;
 import de.danoeh.antennapod.model.download.DownloadStatus;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedMedia;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 public abstract class DownloadServiceInterface {
     public static final String WORK_TAG = "episodeDownload";
@@ -57,5 +59,11 @@ public abstract class DownloadServiceInterface {
         return isDownloadingEpisode(media) ? currentDownloads.get(media.getId()).getProgress() : -1;
     }
 
-    public abstract int getNumberOfActiveDownloads(Context context);
+    public int getNumberOfActiveDownloads(Context context) {
+        Set<Long> active = getActiveDownloadIds(context);
+        return active == null ? 0 : active.size();
+    }
+
+    @Nullable
+    public abstract Set<Long> getActiveDownloadIds(Context context);
 }

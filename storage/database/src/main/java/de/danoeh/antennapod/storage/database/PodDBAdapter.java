@@ -1153,6 +1153,12 @@ public class PodDBAdapter {
         return db.rawQuery(query, null);
     }
 
+    public final Cursor getDownloadedMediaIdsCursor() {
+        String filter = FeedItemFilterQuery.generateFrom(new FeedItemFilter(FeedItemFilter.DOWNLOADED));
+        return db.rawQuery("SELECT " + TABLE_NAME_FEED_MEDIA + "." + KEY_ID
+                + " FROM " + TABLE_NAME_FEED_ITEMS + JOIN_FEED_ITEM_AND_MEDIA + " WHERE " + filter, null);
+    }
+
     public final Cursor getEpisodeCountCursor(FeedItemFilter filter) {
         String filterQuery = FeedItemFilterQuery.generateFrom(filter);
         String whereClause = "".equals(filterQuery) ? "" : " WHERE " + filterQuery;
