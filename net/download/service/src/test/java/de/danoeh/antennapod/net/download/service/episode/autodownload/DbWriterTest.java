@@ -134,6 +134,37 @@ public class DbWriterTest {
     }
 
     @Test
+    public void refillsOnlyAfterPlaybackReleasesTheSlot() throws Exception {
+        Feed feed = DbTestUtils.saveFeedlist(1, 1, true).get(0);
+        FeedItem item = feed.getItems().get(0);
+        File dest = File.createTempFile("episode", ".mp3", context.getCacheDir());
+        item.getMedia().setLocalFileUrl(dest.getAbsolutePath());
+        item.getMedia().setDownloaded(true, System.currentTimeMillis());
+        withPodDB(adapter -> {
+            adapter.setCompleteFeed(feed);
+            adapter.setQueue(feed.getItems());
+        });
+        List<Boolean> downloadsAtRefill = new ArrayList<>();
+        AutoDownloadManager.setInstance(new AutoDownloadManagerStub() {
+            @Override
+            public Future<?> autodownloadUndownloadedItems(Context context) {
+                assertTrue(DBReader.getQueue().isEmpty());
+                downloadsAtRefill.add(DBReader.getFeedItem(item.getId()).isDownloaded());
+                return super.autodownloadUndownloadedItems(context);
+            }
+        });
+
+        DBWriter.finishPlayback(context, item, false, null).get(TIMEOUT, TimeUnit.SECONDS);
+        assertTrue(downloadsAtRefill.isEmpty());
+        assertTrue(dest.exists());
+        DBWriter.finishPlayback(context, item, true, null).get(TIMEOUT, TimeUnit.SECONDS);
+        assertEquals(List.of(true), downloadsAtRefill);
+        DBWriter.finishPlayback(context, item, true, item.getMedia()).get(TIMEOUT, TimeUnit.SECONDS);
+        assertEquals(List.of(true, false), downloadsAtRefill);
+        assertFalse(dest.exists());
+    }
+
+    @Test
     public void testDeleteFeedMediaOfItemFileExists() throws Exception {
         File dest = new File(context.getExternalFilesDir(TEST_FOLDER), "testFile");
 

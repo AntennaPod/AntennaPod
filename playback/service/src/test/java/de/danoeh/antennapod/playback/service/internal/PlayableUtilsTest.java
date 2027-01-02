@@ -24,8 +24,11 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
+import java.util.List;
+import java.util.concurrent.Future;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -108,6 +111,26 @@ public class PlayableUtilsTest {
         FeedMedia mediaFromDb = DBReader.getFeedMedia(media.getId());
         assertTrue(mediaFromDb.getItem().isPlayed());
         assertEquals(0, mediaFromDb.getPosition());
+        assertTrue(DBReader.getQueue().isEmpty());
+    }
+
+    @Test
+    public void refillsAfterAutoDeleteWhenAlmostEnded() {
+        prefs.edit().putBoolean(UserPreferences.PREF_AUTO_DELETE, true).commit();
+        media.setPosition(599000);
+        List<Boolean> filesAtRefill = new ArrayList<>();
+        AutoDownloadManager.setInstance(new AutoDownloadManagerStub() {
+            @Override
+            public Future<?> autodownloadUndownloadedItems(Context context) {
+                filesAtRefill.add(DBReader.getFeedMedia(media.getId()).localFileAvailable());
+                return super.autodownloadUndownloadedItems(context);
+            }
+        });
+
+        PlayableUtils.updateDatabaseAfterPlayback(context, media, 0, false, false, true);
+        DBWriter.tearDownTests();
+
+        assertEquals(List.of(false), filesAtRefill);
         assertTrue(DBReader.getQueue().isEmpty());
     }
 
