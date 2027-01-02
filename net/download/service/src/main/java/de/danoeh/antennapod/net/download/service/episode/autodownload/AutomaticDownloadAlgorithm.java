@@ -7,6 +7,7 @@ import android.os.BatteryManager;
 import android.util.Log;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -92,19 +93,24 @@ public class AutomaticDownloadAlgorithm {
 
     private List<FeedItem> prepareDownloads(Context context, List<FeedItem> candidates) {
         if (candidates.isEmpty()) {
-            return List.of();
+            return Collections.emptyList();
         }
         int limit = UserPreferences.getEpisodeCacheSize();
         boolean cleaned = false;
         while (true) {
             Set<Long> active = DownloadServiceInterface.get().getActiveDownloadIds(context);
             if (active == null) {
-                return List.of();
+                return Collections.emptyList();
             }
             Set<Long> occupied = new HashSet<>(DBReader.getDownloadedMediaIds());
             int downloaded = occupied.size();
             occupied.addAll(active);
-            candidates.removeIf(item -> occupied.contains(item.getMedia().getId()));
+            Iterator<FeedItem> iterator = candidates.iterator();
+            while (iterator.hasNext()) {
+                if (occupied.contains(iterator.next().getMedia().getId())) {
+                    iterator.remove();
+                }
+            }
             if (limit == UserPreferences.EPISODE_CACHE_SIZE_UNLIMITED) {
                 return candidates;
             }
