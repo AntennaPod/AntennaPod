@@ -97,7 +97,7 @@ public class EpisodeMultiSelectActionHandler {
                 markUnplayed.add(episode);
             }
         }
-        DBWriter.markItemsPlayed(FeedItem.UNPLAYED, false, markUnplayed);
+        DBWriter.removeFromInbox(markUnplayed);
         showMessage(R.plurals.removed_from_inbox_batch_label, markUnplayed.size());
     }
 

@@ -646,6 +646,15 @@ public class DBWriter {
      */
     @NonNull
     public static Future<?> markItemsPlayed(int played, boolean resetMediaPosition, List<FeedItem> items) {
+        return markItemsPlayed(played, resetMediaPosition, items, false);
+    }
+
+    public static Future<?> removeFromInbox(List<FeedItem> items) {
+        return markItemsPlayed(FeedItem.UNPLAYED, false, items, true);
+    }
+
+    private static Future<?> markItemsPlayed(int played, boolean resetMediaPosition, List<FeedItem> items,
+                                             boolean dismissed) {
         for (FeedItem item : items) {
             if (item.hasMedia() && resetMediaPosition) {
                 item.getMedia().setPosition(0);
@@ -655,7 +664,7 @@ public class DBWriter {
         return runOnDbThread(() -> {
             final PodDBAdapter adapter = PodDBAdapter.getInstance();
             adapter.open();
-            adapter.setFeedItemsRead(played, resetMediaPosition, items);
+            adapter.setFeedItemsRead(played, resetMediaPosition, items, dismissed);
             adapter.close();
             EventBus.getDefault().post(new FeedItemEvent(items, true));
         });
@@ -670,7 +679,7 @@ public class DBWriter {
         return runOnDbThread(() -> {
             final PodDBAdapter adapter = PodDBAdapter.getInstance();
             adapter.open();
-            adapter.setFeedItems(FeedItem.NEW, FeedItem.UNPLAYED, feedId);
+            adapter.removeFromInbox(feedId);
             adapter.close();
             EventBus.getDefault().post(new FeedItemEvent(Collections.emptyList(), true));
         });
@@ -683,7 +692,7 @@ public class DBWriter {
         return runOnDbThread(() -> {
             final PodDBAdapter adapter = PodDBAdapter.getInstance();
             adapter.open();
-            adapter.setFeedItems(FeedItem.NEW, FeedItem.UNPLAYED);
+            adapter.removeAllFromInbox();
             adapter.close();
             EventBus.getDefault().post(new FeedItemEvent(Collections.emptyList(), true));
         });
