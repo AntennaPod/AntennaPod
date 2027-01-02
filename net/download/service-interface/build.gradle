@@ -18,6 +18,7 @@ dependencies {
     implementation project(':storage:preferences')
 
     annotationProcessor libs.androidx.annotation
+    implementation libs.androidx.work.runtime
     implementation libs.commons.lang3
     implementation libs.commons.io
 
