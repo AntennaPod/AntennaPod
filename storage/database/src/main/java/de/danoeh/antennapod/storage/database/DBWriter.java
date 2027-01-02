@@ -372,6 +372,10 @@ public class DBWriter {
      * @param items    FeedItem objects that should be added to the queue.
      */
     public static Future<?> addQueueItem(final Context context, final FeedItem... items) {
+        return addQueueItem(context, false, items);
+    }
+
+    public static Future<?> addQueueItem(Context context, boolean automatic, FeedItem... items) {
         return runOnDbThread(() -> {
             if (items.length < 1) {
                 return;
@@ -384,8 +388,8 @@ public class DBWriter {
             List<FeedItem>  markAsUnplayed = new ArrayList<>();
             List<QueueEvent> events = new ArrayList<>();
             List<FeedItem> updatedItems = new ArrayList<>();
-            ItemEnqueuePositionCalculator positionCalculator =
-                    new ItemEnqueuePositionCalculator(UserPreferences.getEnqueueLocation());
+            UserPreferences.EnqueueLocation location = UserPreferences.getEnqueueLocation();
+            ItemEnqueuePositionCalculator positionCalculator = new ItemEnqueuePositionCalculator(location);
             FeedMedia currentlyPlaying = DBReader.getFeedMedia(PlaybackPreferences.getCurrentlyPlayingFeedMediaId());
             int insertPosition = positionCalculator.calcPosition(queue, currentlyPlaying);
             for (FeedItem item : items) {
@@ -393,6 +397,9 @@ public class DBWriter {
                     continue;
                 } else if (!item.hasMedia()) {
                     continue;
+                }
+                if (automatic && location == UserPreferences.EnqueueLocation.RANDOM && !updatedItems.isEmpty()) {
+                    insertPosition = positionCalculator.calcPosition(queue, currentlyPlaying);
                 }
                 queue.add(insertPosition, item);
                 events.add(QueueEvent.added(item, insertPosition));
