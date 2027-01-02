@@ -29,8 +29,6 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentContainerView;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
-import androidx.work.WorkInfo;
-import androidx.work.WorkManager;
 import com.bumptech.glide.Glide;
 import androidx.media3.session.MediaController;
 import com.google.android.material.appbar.MaterialToolbar;
@@ -39,12 +37,8 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.ViewPagerBottomSheetBehavior;
 import com.google.android.material.snackbar.Snackbar;
 import de.danoeh.antennapod.R;
-import de.danoeh.antennapod.event.EpisodeDownloadEvent;
-import de.danoeh.antennapod.event.FeedUpdateRunningEvent;
 import de.danoeh.antennapod.event.MessageEvent;
 import de.danoeh.antennapod.event.StreamingConfirmationEvent;
-import de.danoeh.antennapod.model.download.DownloadStatus;
-import de.danoeh.antennapod.net.download.service.feed.FeedUpdateManagerImpl;
 import de.danoeh.antennapod.net.download.serviceinterface.DownloadServiceInterface;
 import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
 import de.danoeh.antennapod.net.common.NetworkUtils;
@@ -88,8 +82,6 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -220,56 +212,8 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
         AutomaticDatabaseExportWorker.enqueueIfNeeded(this, false);
         DatabaseMaintenanceWorker.enqueueIfNeeded(this);
 
-        WorkManager.getInstance(this)
-                .getWorkInfosByTagLiveData(FeedUpdateManagerImpl.WORK_TAG_FEED_UPDATE)
-                .observe(this, workInfos -> {
-                    boolean isRefreshingFeeds = false;
-                    for (WorkInfo workInfo : workInfos) {
-                        if (workInfo.getState() == WorkInfo.State.RUNNING) {
-                            isRefreshingFeeds = true;
-                        } else if (workInfo.getState() == WorkInfo.State.ENQUEUED) {
-                            isRefreshingFeeds = true;
-                        }
-                    }
-                    EventBus.getDefault().postSticky(new FeedUpdateRunningEvent(isRefreshingFeeds));
-                });
-        WorkManager.getInstance(this)
-                .getWorkInfosByTagLiveData(DownloadServiceInterface.WORK_TAG)
-                .observe(this, workInfos -> {
-                    Map<Long, DownloadStatus> updatedEpisodes = new HashMap<>();
-                    for (WorkInfo workInfo : workInfos) {
-                        Long mediaId = null;
-                        for (String tag : workInfo.getTags()) {
-                            if (tag.startsWith(DownloadServiceInterface.WORK_TAG_MEDIA_ID)) {
-                                mediaId = Long.parseLong(tag.substring(
-                                        DownloadServiceInterface.WORK_TAG_MEDIA_ID.length()));
-                            }
-                        }
-                        if (mediaId == null) {
-                            continue;
-                        }
-                        int status;
-                        if (workInfo.getState() == WorkInfo.State.RUNNING) {
-                            status = DownloadStatus.STATE_RUNNING;
-                        } else if (workInfo.getState() == WorkInfo.State.ENQUEUED
-                                || workInfo.getState() == WorkInfo.State.BLOCKED) {
-                            status = DownloadStatus.STATE_QUEUED;
-                        } else {
-                            status = DownloadStatus.STATE_COMPLETED;
-                        }
-                        int progress = workInfo.getProgress().getInt(DownloadServiceInterface.WORK_DATA_PROGRESS, -1);
-                        if (progress == -1 && status != DownloadStatus.STATE_COMPLETED) {
-                            status = DownloadStatus.STATE_QUEUED;
-                            progress = 0;
-                        }
-                        if (updatedEpisodes.containsKey(mediaId) && status == DownloadStatus.STATE_COMPLETED) {
-                            continue; // In case of a duplicate, prefer running/queued over completed
-                        }
-                        updatedEpisodes.put(mediaId, new DownloadStatus(status, progress));
-                    }
-                    DownloadServiceInterface.get().setCurrentDownloads(updatedEpisodes);
-                    EventBus.getDefault().postSticky(new EpisodeDownloadEvent(updatedEpisodes));
-                });
+        FeedUpdateManager.getInstance().observeFeedUpdates(this, this);
+        DownloadServiceInterface.get().observeDownloads(this, this);
     }
 
     @Override

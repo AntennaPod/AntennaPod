@@ -4,6 +4,7 @@ import android.content.Context;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.LifecycleOwner;
 import androidx.work.Constraints;
 import androidx.work.Data;
 import androidx.work.ExistingPeriodicWorkPolicy;
@@ -12,6 +13,7 @@ import androidx.work.NetworkType;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.OutOfQuotaPolicy;
 import androidx.work.PeriodicWorkRequest;
+import androidx.work.WorkInfo;
 import androidx.work.WorkManager;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import de.danoeh.antennapod.event.FeedUpdateRunningEvent;
@@ -26,7 +28,7 @@ import org.greenrobot.eventbus.EventBus;
 import java.util.concurrent.TimeUnit;
 
 public class FeedUpdateManagerImpl extends FeedUpdateManager {
-    public static final String WORK_TAG_FEED_UPDATE = "feedUpdate";
+    private static final String WORK_TAG_FEED_UPDATE = "feedUpdate";
     private static final String WORK_ID_FEED_UPDATE = "de.danoeh.antennapod.core.service.FeedUpdateWorker";
     private static final String WORK_ID_FEED_UPDATE_MANUAL = "feedUpdateManual";
     public static final String EXTRA_FEED_ID = "feed_id";
@@ -135,5 +137,22 @@ public class FeedUpdateManagerImpl extends FeedUpdateManager {
             builder.setMessage(R.string.confirm_mobile_feed_refresh_dialog_message);
         }
         builder.show();
+    }
+
+    @Override
+    public void observeFeedUpdates(Context context, LifecycleOwner lifecycleOwner) {
+        WorkManager.getInstance(context)
+                .getWorkInfosByTagLiveData(WORK_TAG_FEED_UPDATE)
+                .observe(lifecycleOwner, workInfos -> {
+                    boolean isRefreshingFeeds = false;
+                    for (WorkInfo workInfo : workInfos) {
+                        if (workInfo.getState() == WorkInfo.State.RUNNING) {
+                            isRefreshingFeeds = true;
+                        } else if (workInfo.getState() == WorkInfo.State.ENQUEUED) {
+                            isRefreshingFeeds = true;
+                        }
+                    }
+                    EventBus.getDefault().postSticky(new FeedUpdateRunningEvent(isRefreshingFeeds));
+                });
     }
 }

@@ -3,6 +3,7 @@ package de.danoeh.antennapod.net.download.serviceinterface;
 import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.LifecycleOwner;
 import de.danoeh.antennapod.model.feed.Feed;
 
 public abstract class FeedUpdateManager {
@@ -27,4 +28,6 @@ public abstract class FeedUpdateManager {
     public abstract void runOnceOrAsk(@NonNull Context context);
 
     public abstract void runOnceOrAsk(@NonNull Context context, @Nullable Feed feed);
+
+    public abstract void observeFeedUpdates(Context context, LifecycleOwner lifecycleOwner);
 }
