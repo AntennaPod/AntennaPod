@@ -103,7 +103,7 @@ public class AutomaticDownloadAlgorithm {
                 return Collections.emptyList();
             }
             Set<Long> occupied = new HashSet<>(DBReader.getDownloadedMediaIds());
-            int downloaded = occupied.size();
+            final int downloaded = occupied.size();
             occupied.addAll(active);
             Iterator<FeedItem> iterator = candidates.iterator();
             while (iterator.hasNext()) {
