@@ -27,7 +27,7 @@ import de.danoeh.antennapod.ui.common.IntentUtils;
 import de.danoeh.antennapod.ui.share.ShareUtils;
 import de.danoeh.antennapod.ui.share.ShareDialog;
 import de.danoeh.antennapod.model.feed.FeedItem;
-import de.danoeh.antennapod.model.feed.FeedMedia;
+import de.danoeh.antennapod.model.feed.FeedPreferences;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.ui.view.LocalDeleteModal;
 import de.danoeh.antennapod.ui.widget.WidgetUpdaterWorker;
@@ -232,6 +232,24 @@ public class FeedItemMenuHandler {
         return true;
     }
 
+    static boolean shouldAutoDeleteOnMarkPlayed(FeedItem item) {
+        if (item == null || item.getMedia() == null || !item.getMedia().isDownloaded()) {
+            return false;
+        }
+        if (item.isTagged(FeedItem.TAG_FAVORITE) && UserPreferences.shouldFavoriteKeepEpisode()) {
+            return false;
+        }
+        Feed feed = item.getFeed();
+        boolean isLocal = feed != null && feed.isLocalFeed();
+        FeedPreferences.AutoDeleteAction action = feed != null && feed.getPreferences() != null
+                ? feed.getPreferences().getCurrentAutoDelete()
+                : FeedPreferences.AutoDeleteAction.GLOBAL;
+        boolean autoDeleteEnabledGlobally = UserPreferences.isAutoDelete()
+                && (!isLocal || UserPreferences.isAutoDeleteLocal());
+        return action == FeedPreferences.AutoDeleteAction.ALWAYS
+                || (action == FeedPreferences.AutoDeleteAction.GLOBAL && autoDeleteEnabledGlobally);
+    }
+
     /**
      * Remove new flag with additional UI logic to allow undo with Snackbar.
      *
@@ -252,17 +270,8 @@ public class FeedItemMenuHandler {
         Context context = fragment.requireContext();
         final Handler h = new Handler(context.getMainLooper());
         final Runnable r = () -> {
-            FeedMedia media = item.getMedia();
-            if (media == null) {
-                return;
-            }
-            boolean shouldAutoDelete = UserPreferences.isAutoDelete()
-                    && (!item.getFeed().isLocalFeed() || UserPreferences.isAutoDeleteLocal());
-            int smartMarkAsPlayedSecs = UserPreferences.getSmartMarkAsPlayedSecs();
-            boolean almostEnded = media.getDuration() > 0
-                    && media.getPosition() >= media.getDuration() - smartMarkAsPlayedSecs * 1000;
-            if (almostEnded && shouldAutoDelete) {
-                DBWriter.deleteFeedMediaOfItem(context, media);
+            if (playState == FeedItem.PLAYED && shouldAutoDeleteOnMarkPlayed(item)) {
+                DBWriter.deleteFeedMediaOfItem(context, item.getMedia());
             }
         };
 

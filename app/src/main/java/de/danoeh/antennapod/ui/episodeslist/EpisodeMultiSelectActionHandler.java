@@ -102,7 +102,11 @@ public class EpisodeMultiSelectActionHandler {
     }
 
     private void markedCheckedPlayed(List<FeedItem> items) {
+        List<FeedMedia> mediaToDelete = new ArrayList<>();
         for (FeedItem item : items) {
+            if (FeedItemMenuHandler.shouldAutoDeleteOnMarkPlayed(item)) {
+                mediaToDelete.add(item.getMedia());
+            }
             item.setPlayed(true);
             if (!item.getFeed().isLocalFeed() && item.getFeed().getState() != Feed.STATE_NOT_SUBSCRIBED
                     && SynchronizationSettings.isProviderConnected()) {
@@ -120,6 +124,9 @@ public class EpisodeMultiSelectActionHandler {
             }
         }
         DBWriter.markItemsPlayed(FeedItem.PLAYED, true, items);
+        for (FeedMedia media : mediaToDelete) {
+            DBWriter.deleteFeedMediaOfItem(activity, media);
+        }
         showMessage(R.plurals.marked_as_played_message, items.size());
     }
 
