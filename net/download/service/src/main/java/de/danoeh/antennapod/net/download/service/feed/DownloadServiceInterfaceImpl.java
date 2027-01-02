@@ -1,6 +1,7 @@
 package de.danoeh.antennapod.net.download.service.feed;
 
 import android.content.Context;
+import androidx.annotation.Nullable;
 import androidx.work.Constraints;
 import androidx.work.Data;
 import androidx.work.ExistingWorkPolicy;
@@ -18,7 +19,9 @@ import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -100,21 +103,35 @@ public class DownloadServiceInterfaceImpl extends DownloadServiceInterface {
     }
 
     @Override
-    public int getNumberOfActiveDownloads(Context context) {
+    @Nullable
+    public Set<Long> getActiveDownloadIds(Context context) {
         try {
             List<WorkInfo> workInfos = WorkManager.getInstance(context)
                     .getWorkInfosByTag(DownloadServiceInterface.WORK_TAG).get();
-            int count = 0;
+            Set<Long> ids = new HashSet<>();
             for (WorkInfo info : workInfos) {
                 if (info.getState() == WorkInfo.State.RUNNING
                         || info.getState() == WorkInfo.State.ENQUEUED
                         || info.getState() == WorkInfo.State.BLOCKED) {
-                    count++;
+                    Long mediaId = null;
+                    for (String tag : info.getTags()) {
+                        if (tag.startsWith(WORK_TAG_MEDIA_ID)) {
+                            mediaId = Long.valueOf(tag.substring(WORK_TAG_MEDIA_ID.length()));
+                            break;
+                        }
+                    }
+                    if (mediaId == null) {
+                        return null;
+                    }
+                    ids.add(mediaId);
                 }
             }
-            return count;
-        } catch (ExecutionException | InterruptedException e) {
-            return 0;
+            return ids;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (ExecutionException | NumberFormatException e) {
+            return null;
         }
     }
 }

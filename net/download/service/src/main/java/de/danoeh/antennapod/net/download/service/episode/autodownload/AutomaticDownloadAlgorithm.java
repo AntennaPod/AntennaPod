@@ -7,11 +7,13 @@ import android.os.BatteryManager;
 import android.util.Log;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 
 import de.danoeh.antennapod.model.feed.FeedItem;
-import de.danoeh.antennapod.model.feed.FeedItemFilter;
 import de.danoeh.antennapod.model.feed.FeedPreferences;
 import de.danoeh.antennapod.net.download.serviceinterface.DownloadServiceInterface;
 import de.danoeh.antennapod.storage.database.DBReader;
@@ -77,23 +79,7 @@ public class AutomaticDownloadAlgorithm {
                     }
                 }
 
-                int autoDownloadableEpisodes = candidates.size();
-                int downloadedEpisodes = DBReader.getTotalEpisodeCount(new FeedItemFilter(FeedItemFilter.DOWNLOADED));
-                downloadedEpisodes += DownloadServiceInterface.get().getNumberOfActiveDownloads(context);
-                int deletedEpisodes = EpisodeCleanupAlgorithmFactory.build()
-                        .makeRoomForEpisodes(context, autoDownloadableEpisodes);
-                boolean cacheIsUnlimited =
-                        UserPreferences.getEpisodeCacheSize() == UserPreferences.EPISODE_CACHE_SIZE_UNLIMITED;
-                int episodeCacheSize = UserPreferences.getEpisodeCacheSize();
-
-                int episodeSpaceLeft;
-                if (cacheIsUnlimited || episodeCacheSize >= downloadedEpisodes + autoDownloadableEpisodes) {
-                    episodeSpaceLeft = autoDownloadableEpisodes;
-                } else {
-                    episodeSpaceLeft = episodeCacheSize - (downloadedEpisodes - deletedEpisodes);
-                }
-
-                List<FeedItem> itemsToDownload = candidates.subList(0, episodeSpaceLeft);
+                List<FeedItem> itemsToDownload = prepareDownloads(context, candidates);
                 if (!itemsToDownload.isEmpty()) {
                     Log.d(TAG, "Enqueueing " + itemsToDownload.size() + " items for download");
 
@@ -103,6 +89,39 @@ public class AutomaticDownloadAlgorithm {
                 }
             }
         };
+    }
+
+    private List<FeedItem> prepareDownloads(Context context, List<FeedItem> candidates) {
+        if (candidates.isEmpty()) {
+            return Collections.emptyList();
+        }
+        int limit = UserPreferences.getEpisodeCacheSize();
+        boolean cleaned = false;
+        while (true) {
+            Set<Long> active = DownloadServiceInterface.get().getActiveDownloadIds(context);
+            if (active == null) {
+                return Collections.emptyList();
+            }
+            Set<Long> occupied = new HashSet<>(DBReader.getDownloadedMediaIds());
+            final int downloaded = occupied.size();
+            occupied.addAll(active);
+            Iterator<FeedItem> iterator = candidates.iterator();
+            while (iterator.hasNext()) {
+                if (occupied.contains(iterator.next().getMedia().getId())) {
+                    iterator.remove();
+                }
+            }
+            if (limit == UserPreferences.EPISODE_CACHE_SIZE_UNLIMITED) {
+                return candidates;
+            }
+            int available = limit - occupied.size();
+            int needed = Math.min(downloaded, candidates.size() - available);
+            if (cleaned || needed <= 0 || candidates.isEmpty() || occupied.size() - downloaded >= limit) {
+                return candidates.subList(0, Math.min(candidates.size(), Math.max(0, available)));
+            }
+            EpisodeCleanupAlgorithmFactory.build().performCleanup(context, needed);
+            cleaned = true;
+        }
     }
 
     /**
