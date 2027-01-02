@@ -12,6 +12,7 @@ import androidx.core.util.Pair;
 import androidx.media3.common.DeviceInfo;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
+import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.common.util.Util;
@@ -344,6 +345,13 @@ public class Media3PlaybackService extends MediaLibraryService {
         }
 
         @Override
+        public void onPlaybackParametersChanged(@NonNull PlaybackParameters playbackParameters) {
+            if (PlaybackServiceInterface.isPlaying) {
+                setupPositionObserver();
+            }
+        }
+
+        @Override
         public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
             PlaybackServiceInterface.isPlaying = !Util.shouldShowPlayButton(player);
             updatePlaybackPreferences();
@@ -464,7 +472,9 @@ public class Media3PlaybackService extends MediaLibraryService {
             positionObserverDisposable.dispose();
         }
 
-        positionObserverDisposable = Observable.interval(1, TimeUnit.SECONDS)
+        float speed = player == null ? 1.0f : player.getPlaybackParameters().speed;
+        long intervalMs = speed > 1.0f ? Math.round(1000 / speed) : 1000;
+        positionObserverDisposable = Observable.interval(intervalMs, TimeUnit.MILLISECONDS)
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
                         ignored -> {
