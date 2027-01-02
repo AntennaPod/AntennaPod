@@ -7,10 +7,14 @@ import android.util.Log;
 
 import androidx.core.util.Consumer;
 import androidx.preference.PreferenceManager;
+import androidx.work.ExistingWorkPolicy;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.WorkManager;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import de.danoeh.antennapod.model.feed.FeedItemFilter;
 import de.danoeh.antennapod.model.feed.SortOrder;
+import de.danoeh.antennapod.net.download.service.feed.DownloadServiceInterfaceImpl;
 import de.danoeh.antennapod.net.download.serviceinterface.AutoDownloadManager;
 import de.danoeh.antennapod.net.download.serviceinterface.AutoDownloadManagerStub;
 import de.danoeh.antennapod.net.download.serviceinterface.DownloadServiceInterface;
@@ -27,6 +31,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.robolectric.RobolectricTestRunner;
 
 import java.io.File;
@@ -49,6 +54,12 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.anyString;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 /**
  * Test class for {@link DBWriter}.
@@ -205,6 +216,30 @@ public class DbWriterTest {
         assertFalse(media.isDownloaded());
         assertNull(media.getLocalFileUrl());
         Awaitility.await().timeout(2, TimeUnit.SECONDS).until(() -> DBReader.getQueue().isEmpty());
+    }
+
+    @Test
+    public void downloadBatchKeepsQueueOrderAndExistingEntries() {
+        UserPreferences.setEnqueueLocation(UserPreferences.EnqueueLocation.FRONT);
+        List<FeedItem> items = DbTestUtils.saveFeedlist(1, 3, true).get(0).getItems();
+        FeedItem existing = items.get(2);
+        withPodDB(adapter -> adapter.setQueue(List.of(existing)));
+        existing.addTag(FeedItem.TAG_QUEUE);
+        WorkManager manager = mock(WorkManager.class);
+        try (var work = mockStatic(WorkManager.class)) {
+            work.when(() -> WorkManager.getInstance(context)).thenReturn(manager);
+            new DownloadServiceInterfaceImpl().downloadAutomatically(context,
+                    List.of(items.get(0), existing, items.get(1)));
+            ArgumentCaptor<OneTimeWorkRequest> requests = ArgumentCaptor.forClass(OneTimeWorkRequest.class);
+            verify(manager, times(3)).enqueueUniqueWork(anyString(), eq(ExistingWorkPolicy.KEEP), requests.capture());
+            List<OneTimeWorkRequest> batch = requests.getAllValues();
+            assertTrue(batch.get(0).getTags().contains(DownloadServiceInterface.WORK_DATA_WAS_QUEUED));
+            assertFalse(batch.get(1).getTags().contains(DownloadServiceInterface.WORK_DATA_WAS_QUEUED));
+            assertTrue(batch.get(2).getTags().contains(DownloadServiceInterface.WORK_DATA_WAS_QUEUED));
+        }
+        DBWriter.tearDownTests();
+        assertEquals(items, DBReader.getQueue());
+        assertEquals(items.get(1), DBReader.getNextInQueue(items.get(0)));
     }
 
     @Test
