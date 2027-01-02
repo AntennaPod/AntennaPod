@@ -154,9 +154,7 @@ tasks.register('checkstyle', Checkstyle) {
     group = "verification"
 
     classpath = files()
-    source = fileTree('src/main/java') { include '**/*.java' }
-    if (file("src/free/java").exists()) source += fileTree("src/free/java") { include '**/*.java' }
-    if (file("src/play/java").exists()) source += fileTree("src/play/java") { include '**/*.java' }
+    source = fileTree('src') { include '*/java/**/*.java' }
 
     exclude '**/gen/**'
     exclude '**/R.java'

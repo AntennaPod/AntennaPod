@@ -29,7 +29,8 @@ public class MediaFormatDetectorTest {
     @Test
     public void testMagicM4a_detectsM4a() throws Exception {
         assertEquals(MediaFormatDetector.Format.M4A,
-                MediaFormatDetector.detect(new ByteArrayInputStream(new byte[] {0, 0, 0, 0, 0x66, 0x74, 0x79, 0x70})).format);
+                MediaFormatDetector.detect(new ByteArrayInputStream(
+                        new byte[] {0, 0, 0, 0, 0x66, 0x74, 0x79, 0x70})).format);
     }
 
     @Test
@@ -53,6 +54,7 @@ public class MediaFormatDetectorTest {
     @Test
     public void testRawMp3FrameMagic_detectsUnknown() throws Exception {
         assertEquals(MediaFormatDetector.Format.UNKNOWN,
-                MediaFormatDetector.detect(new ByteArrayInputStream(new byte[] {(byte) 0xFF, (byte) 0xFB, 0x00, 0x00})).format);
+                MediaFormatDetector.detect(new ByteArrayInputStream(
+                        new byte[] {(byte) 0xFF, (byte) 0xFB, 0x00, 0x00})).format);
     }
 }

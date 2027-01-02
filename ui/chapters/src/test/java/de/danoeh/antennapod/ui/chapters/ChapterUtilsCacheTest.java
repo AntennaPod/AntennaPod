@@ -56,7 +56,7 @@ public class ChapterUtilsCacheTest {
     @Test
     public void cachedChaptersAreOnlyReturnedAfterLoading() {
         long id = nextMediaId.getAndIncrement();
-        AtomicInteger opens = registerStream(id);
+        final AtomicInteger opens = registerStream(id);
         assertNull(ChapterUtils.getCachedChapters(createMedia(id, null, STREAM_URL + id, 0)));
 
         ChapterUtils.loadChapters(createMedia(id, null, STREAM_URL + id, 0), context, false);
@@ -69,7 +69,7 @@ public class ChapterUtilsCacheTest {
     @Test
     public void forceRefreshOpensStreamAgain() {
         long id = nextMediaId.getAndIncrement();
-        AtomicInteger opens = registerStream(id);
+        final AtomicInteger opens = registerStream(id);
 
         ChapterUtils.loadChapters(createMedia(id, null, STREAM_URL + id, 0), context, false);
         FeedMedia refreshed = createMedia(id, null, STREAM_URL + id, 0);
@@ -85,8 +85,8 @@ public class ChapterUtilsCacheTest {
     public void differentEpisodeIsLoaded() {
         long id1 = nextMediaId.getAndIncrement();
         long id2 = nextMediaId.getAndIncrement();
-        AtomicInteger opens1 = registerStream(id1);
-        AtomicInteger opens2 = registerStream(id2);
+        final AtomicInteger opens1 = registerStream(id1);
+        final AtomicInteger opens2 = registerStream(id2);
 
         ChapterUtils.loadChapters(createMedia(id1, null, STREAM_URL + id1, 0), context, false);
         FeedMedia other = createMedia(id2, null, STREAM_URL + id2, 0);

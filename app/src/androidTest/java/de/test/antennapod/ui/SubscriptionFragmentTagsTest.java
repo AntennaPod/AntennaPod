@@ -54,10 +54,14 @@ public class SubscriptionFragmentTagsTest {
         EspressoTestUtils.clearDatabase();
 
         uiTestUtils.addLocalFeedData(false);
-        FeedPreferences prefs1 = new FeedPreferences(uiTestUtils.hostedFeeds.get(1).getId(), FeedPreferences.AutoDownloadSetting.GLOBAL, FeedPreferences.AutoDeleteAction.GLOBAL, VolumeAdaptionSetting.OFF, FeedPreferences.NewEpisodesAction.GLOBAL, null, null);
+        FeedPreferences prefs1 = new FeedPreferences(uiTestUtils.hostedFeeds.get(1).getId(),
+                FeedPreferences.AutoDownloadSetting.GLOBAL, FeedPreferences.AutoDeleteAction.GLOBAL,
+                VolumeAdaptionSetting.OFF, FeedPreferences.NewEpisodesAction.GLOBAL, null, null);
         prefs1.getTags().add("abc");
         DBWriter.setFeedPreferences(prefs1);
-        FeedPreferences prefs2 = new FeedPreferences(uiTestUtils.hostedFeeds.get(2).getId(), FeedPreferences.AutoDownloadSetting.GLOBAL, FeedPreferences.AutoDeleteAction.GLOBAL, VolumeAdaptionSetting.OFF, FeedPreferences.NewEpisodesAction.GLOBAL, null, null);
+        FeedPreferences prefs2 = new FeedPreferences(uiTestUtils.hostedFeeds.get(2).getId(),
+                FeedPreferences.AutoDownloadSetting.GLOBAL, FeedPreferences.AutoDeleteAction.GLOBAL,
+                VolumeAdaptionSetting.OFF, FeedPreferences.NewEpisodesAction.GLOBAL, null, null);
         prefs2.getTags().add("def");
         prefs2.setKeepUpdated(false);
         DBWriter.setFeedPreferences(prefs2);
@@ -107,8 +111,10 @@ public class SubscriptionFragmentTagsTest {
         clickTag(withText("def"));
 
         assertFeedsDoNotExist(0, 1, 2, 3, 4);
-        onView(allOf(withId(R.id.emptyViewTitle), withText(R.string.no_subscriptions_head_label))).check(matches(isDisplayed()));
-        onView(allOf(withId(R.id.emptyViewMessage), withText(R.string.no_subscriptions_filtered_label))).check(matches(isDisplayed()));
+        onView(allOf(withId(R.id.emptyViewTitle), withText(R.string.no_subscriptions_head_label)))
+                .check(matches(isDisplayed()));
+        onView(allOf(withId(R.id.emptyViewMessage), withText(R.string.no_subscriptions_filtered_label)))
+                .check(matches(isDisplayed()));
     }
 
     private void clickTag(Matcher<View> m) {
@@ -117,13 +123,15 @@ public class SubscriptionFragmentTagsTest {
 
     private void assertFeedsDisplayed(int... ids) {
         for (int id : ids) {
-            onView(allOf(withId(R.id.fallbackTitleLabel), withText(uiTestUtils.hostedFeeds.get(id).getTitle()))).check(matches(isDisplayed()));
+            onView(allOf(withId(R.id.fallbackTitleLabel), withText(uiTestUtils.hostedFeeds.get(id).getTitle())))
+                    .check(matches(isDisplayed()));
         }
     }
 
     private void assertFeedsDoNotExist(int... ids) {
         for (int id : ids) {
-            onView(allOf(withId(R.id.fallbackTitleLabel), withText(uiTestUtils.hostedFeeds.get(id).getTitle()))).check(doesNotExist());
+            onView(allOf(withId(R.id.fallbackTitleLabel), withText(uiTestUtils.hostedFeeds.get(id).getTitle())))
+                    .check(doesNotExist());
         }
     }
 }
