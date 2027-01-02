@@ -3,6 +3,7 @@ package de.danoeh.antennapod.net.download.service.episode.autodownload;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.util.Log;
 
 import androidx.core.util.Consumer;
@@ -164,6 +165,41 @@ public class DbWriterTest {
         assertFalse(dest.exists());
         assertFalse(media.isDownloaded());
         assertNull(media.getLocalFileUrl());
+    }
+
+    @Test
+    public void remembersExplicitInboxRemovalsAndUndo() throws Exception {
+        Feed feed = DbTestUtils.saveFeedlist(1, 3, true).get(0);
+        List<FeedItem> items = feed.getItems();
+        items.forEach(FeedItem::setNew);
+        withPodDB(adapter -> adapter.setCompleteFeed(feed));
+        DBWriter.removeFromInbox(List.of(items.get(0))).get(TIMEOUT, TimeUnit.SECONDS);
+        DBWriter.markItemsPlayed(FeedItem.UNPLAYED, false, List.of(items.get(1))).get(TIMEOUT, TimeUnit.SECONDS);
+        Feed control = DbTestUtils.saveFeedlist(1, 1, true).get(0);
+        FeedItem untouched = control.getItems().get(0);
+        untouched.setNew();
+        withPodDB(adapter -> adapter.setCompleteFeed(control));
+        DBWriter.removeFeedNewFlag(0).get(TIMEOUT, TimeUnit.SECONDS);
+        assertTrue(DBReader.getFeedItem(items.get(2).getId()).isNew());
+        DBWriter.removeFeedNewFlag(feed.getId()).get(TIMEOUT, TimeUnit.SECONDS);
+        assertTrue(DBReader.getFeedItem(untouched.getId()).isNew());
+        assertEquals(List.of(items.get(0).getId(), items.get(2).getId()), dismissedIds());
+        DBWriter.markItemsPlayed(FeedItem.NEW, false, List.of(items.get(0))).get(TIMEOUT, TimeUnit.SECONDS);
+        assertEquals(List.of(items.get(2).getId()), dismissedIds());
+        DBWriter.removeAllNewFlags().get(TIMEOUT, TimeUnit.SECONDS);
+        assertEquals(List.of(items.get(0).getId(), items.get(2).getId(), untouched.getId()), dismissedIds());
+    }
+
+    private List<Long> dismissedIds() {
+        List<Long> ids = new ArrayList<>();
+        String path = context.getDatabasePath(PodDBAdapter.DATABASE_NAME).getPath();
+        try (SQLiteDatabase db = SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READONLY);
+                Cursor cursor = db.rawQuery("SELECT id FROM FeedItems WHERE inbox_dismissed=1 ORDER BY id", null)) {
+            while (cursor.moveToNext()) {
+                ids.add(cursor.getLong(0));
+            }
+        }
+        return ids;
     }
 
     @Test
